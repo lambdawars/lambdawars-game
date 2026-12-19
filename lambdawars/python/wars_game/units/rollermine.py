@@ -1,13 +1,14 @@
 from srcbase import *
 from vmath import *
 from core.units import UnitInfo, UnitBaseCombat as BaseClass, UnitVPhysicsLocomotion, UnitBaseAnimState
-from entities import entity, CBeam, D_HT, D_FR, EFL_NO_DISSOLVE
+from entities import entity, CBeam, D_HT, D_FR, EFL_NO_DISSOLVE, FOWFLAG_HIDDEN, FOWFLAG_NOTRANSMIT
 from sound import CSoundEnvelopeController
 from utils import UTIL_TraceHull, trace_t
 from gameinterface import CPVSFilter, CPASAttenuationFilter, PrecacheMaterial
 from core.abilities import AbilityBase, AbilityInstant
 from te import te, CEffectData, DispatchEffect
 from sound import CSoundParameters
+from physics import PhysSetGameFlags, FVPHYSICS_NO_NPC_IMPACT_DMG
 from wars_game.statuseffects import StunnedEffectInfo
 from fields import SetField
 from math import ceil
@@ -177,6 +178,8 @@ class UnitRollerMine(BaseClass):
         self.SetMoveType(MOVETYPE_VPHYSICS)
 
         phys_obj.Wake()
+ 
+        PhysSetGameFlags(phys_obj, FVPHYSICS_NO_NPC_IMPACT_DMG)
 
         return True
         
@@ -298,6 +301,7 @@ class UnitRollerMine(BaseClass):
         animating = other if hasattr(other, 'LookupAttachment') else None
 
         if pBeam is not None:
+            pBeam.AddFOWFlags(FOWFLAG_HIDDEN | FOWFLAG_NOTRANSMIT)
             pBeam.EntsInit(other, self)
 
             if animating:

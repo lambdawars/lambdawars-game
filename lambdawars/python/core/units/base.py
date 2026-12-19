@@ -231,7 +231,6 @@ class UnitBaseShared(object):
         super().__init__()
 
         self.selected_by_players = set()
-        self.drawselection = 0
         
         self._unitlisthandles = []
         self._unitpertypelisthandles = []
@@ -290,11 +289,6 @@ class UnitBaseShared(object):
             This is only once in a level for unit type per entity class.
             It's called on both server and clients.
         """
-        # Precache particle system for selection
-        PrecacheParticleSystem('unit_circle')
-        PrecacheParticleSystem('unit_circle_ground')
-        PrecacheParticleSystem('unit_square')
-        
         # Precache sounds (if any)
         if info.sound_select:
             cls.PrecacheScriptSound(info.sound_select)
@@ -315,7 +309,61 @@ class UnitBaseShared(object):
         
         # Reset precache register for PrecacheUnitType
         cls.precacheregister = set()
-            
+    
+    def UpdateMaxHealth(self, set_max_health=None):
+        previous_health = self.health
+        previous_maxhealth = self.maxhealth
+
+        if set_max_health is not None:
+            new_max_health = max(1, set_max_health)
+        else:
+            bonus = self.GetHealthUpgradeBonus()
+            new_max_health = max(1, self.unitinfo.health + bonus)
+            self._hp_bonus_applied = bonus
+
+        delta = new_max_health - previous_maxhealth
+        self.maxhealth = new_max_health
+
+        if delta >= 0:
+            self.health = previous_health + delta
+        else:
+            self.health = min(previous_health, new_max_health)
+    
+    def GetHealthUpgradeBonus(self):
+        total = 0
+
+        for upgrade in getattr(self.unitinfo, 'hpupgrades', []):
+            if isinstance(upgrade, tuple):
+                upname, value = upgrade
+            else:
+                upname = upgrade
+                value = None
+
+            technode = GetTechNode(upname, self.GetOwnerNumber())
+            if not technode or not technode.techenabled:
+                continue
+
+            if value is None:
+                total += int(technode.upgradevalue)
+            else:
+                total += int(value)
+
+        return total
+        
+    def ApplyHealthUpgrades(self):
+        total = self.GetHealthUpgradeBonus()
+        previous = getattr(self, "_hp_bonus_applied", 0)
+
+        delta = total - previous
+
+        if not delta:
+            return
+
+        self.maxhealth += delta
+        self.health = min(max(self.health + delta, 1), self.maxhealth)
+
+        self._hp_bonus_applied = total
+    
     def Spawn(self):
         """ Called when the unit is spawned into the world.
         
@@ -329,6 +377,9 @@ class UnitBaseShared(object):
             if self.health == 0:
                 self.health = unitinfo.health 
             self.maxhealth = self.health
+            
+            self.ApplyHealthUpgrades()
+            
             self.energy = unitinfo.unitenergy_initial if unitinfo.unitenergy_initial != -1 else unitinfo.unitenergy
             # UpgradeFields may modify maxenergy, so prefer that over this. TODO: improvement desirable. Not very clear.
             if self.maxenergy == 0:
@@ -370,12 +421,6 @@ class UnitBaseShared(object):
         self.BuildAttributeProperties()
            
     if isclient:
-        def OnDataChanged(self, type):
-            super().OnDataChanged(type)
-            
-            if type == DATA_UPDATE_CREATED:
-                self.OnDataUpdateCreated()
-                    
         def OnDataUpdateCreated(self):
             """ Convenient method for doing something on being created.
                 At this point most of the initially data is valid on 
@@ -419,9 +464,10 @@ class UnitBaseShared(object):
         FireSignalRobust(unitremoved, unit=self)
 
         if isclient:
-            self.ClearSelectionCircle()
             self.HideBars()
             self.HideChannelBar()
+            if getattr(self, '_unitglow_wanted', False):
+                self.DisableTeamColorGlow()
             
         # ALWAYS CHAIN BACK!
         super().UpdateOnRemove()
@@ -759,8 +805,9 @@ class UnitBaseShared(object):
             c = dbplayers[self.GetOwnerNumber()].color if self.overrideteamcolor is None else self.overrideteamcolor
             self.SetTeamColor(Vector(c.r()/255.0, c.g()/255.0, c.b()/255.0))
             
-            if self.selectionparticle:
-                self.selectionparticle.SetControlPoint(self.selectionparticlecolorcp, self.GetTeamColor())
+            teamcolor = self.GetTeamColor(True)
+            if self.stunnedparticle:
+                self.stunnedparticle.SetControlPoint(1, teamcolor)
 
     def CanPlayerControlUnit(self, player):
         """ Base method for checking if a player can control this unit. """
@@ -797,15 +844,11 @@ class UnitBaseShared(object):
         return True
             
     def OnSelected(self, player):
-        """ Called when the unit is selected by the given player.
-            When selected always create a selection circle if projectedtexturepath is set.
-        """
+        """ Called when the unit is selected by the given player. """
         super().OnSelected(player)
         
         self.selected = True
         self.selected_by_players.add(player)
-        self.drawselection += 1
-        self.CheckDrawSelection()
         if isclient and len(player.GetSelection()) == 1:
             self.PlaySelectedSound()
         
@@ -824,14 +867,10 @@ class UnitBaseShared(object):
                         continue
 
     def OnDeSelected(self, player):
-        """ Called when the unit is deselected by the given player.
-            Shutdown selection circle.
-        """
+        """ Called when the unit is deselected by the given player. """
         super().OnDeSelected(player)
         self.selected = False
         self.selected_by_players.remove(player)
-        self.drawselection -= 1
-        self.CheckDrawSelection()
         
         responses = unitdeselected.send_robust(None, player=player, unit=self)
         for r in responses:
@@ -868,38 +907,6 @@ class UnitBaseShared(object):
         """
         return self.abilitysounds.get(soundscriptdesired, '')
         
-    def CreateParticleSelectionEffect(self):
-        self.selectionparticle = self.ParticleProp().Create(self.selectionparticlename, PATTACH_ABSORIGIN_FOLLOW)
-        self.selectionparticle.SetControlPoint(self.selectionparticlecolorcp, self.GetTeamColor())
-        radius = self.CollisionProp().BoundingRadius2D()
-        self.selectionparticle.SetControlPoint(2, Vector(radius*self.scaleprojectedtexture, radius*self.scaleprojectedtexture, 0))
-        
-    def CheckDrawSelection(self):
-        if not isclient or not self.selectionparticlename:
-            return
-        if not self.IsAlive():
-            self.ClearSelectionCircle()
-            return
-        if self.handlesactive and self.drawselection > 0:
-            if not self.selectionparticle:
-                self.CreateParticleSelectionEffect()
-        elif self.drawselection <= 0:
-            self.ClearSelectionCircle()
-                
-    def ClearSelectionCircle(self):
-        if self.selectionparticle:
-            self.ParticleProp().StopEmission(self.selectionparticle, False, False, True)
-            self.selectionparticle = None
-                
-    if isclient:
-        def OnInSelectionBox(self):
-            self.drawselection += 1
-            self.CheckDrawSelection()
-            
-        def OnOutSelectionBox(self):
-            self.drawselection -= 1
-            self.CheckDrawSelection()
-    
     def Order(self, player):
         """ Called on right click when the unit is selected by the player.
 
@@ -1002,7 +1009,7 @@ class UnitBaseShared(object):
             maxs = self.CollisionProp().OBBMaxs()
             self.stunnedparticle = self.ParticleProp().Create(self.stunnedparticlename, 
                 PATTACH_CUSTOMORIGIN_FOLLOW, -1, Vector(0,0,maxs.z+self.barsoffsetz))
-            self.stunnedparticle.SetControlPoint(1, self.GetTeamColor())
+            self.stunnedparticle.SetControlPoint(1, self.GetTeamColor(True))
             radius = self.CollisionProp().BoundingRadius2D() * 1.4
             self.stunnedparticle.SetControlPoint(2, Vector(radius, 0, 0))
         else:
@@ -1471,6 +1478,15 @@ class UnitBaseShared(object):
                 return False
                 
             return True
+
+        def EnableTeamColorGlow(self):
+            """Overrides C++ team glow with FOW/off-screen culling + army-count sprites."""
+            from .unitglow import SetWanted
+            SetWanted(self, True)
+
+        def DisableTeamColorGlow(self):
+            from .unitglow import SetWanted
+            SetWanted(self, False)
             
         def UpdateTeamColorGlow(self):
             if self.UseTeamColorGlow():
@@ -1559,12 +1575,10 @@ class UnitBaseShared(object):
     selected = False
     #: Set of players that have this unit selected
     selected_by_players = None
-    #: Reference to the selection particle effect instance
-    selectionparticle = None
-    #: Selection Effect Particle Effect System name
+    #: Selection visual kind marker, read by the batched C++ selection mesh
+    #: ('unit_circle' / any '*_ground' name = ring, 'unit_square' = box).
+    #: None disables the selection visual. No particle is spawned anymore.
     selectionparticlename = 'unit_circle'
-    #: Control point of color for selection particle effect
-    selectionparticlecolorcp = 1
     #: Scales the selection circle. By default it sizes to the units bounding radius
     scaleprojectedtexture = 1.0
     #: Changes the default unit bars y offset. Normally this shown just above the max unit height.
@@ -1642,7 +1656,6 @@ class UnitBase(UnitBaseShared, BaseClass):
         super().PrecacheUnitType(info)
         
         PrecacheParticleSystem(cls.stunnedparticlename)
-        PrecacheParticleSystem(cls.selectionparticlename)
         
         # Precache unit model
         if info.modelname:

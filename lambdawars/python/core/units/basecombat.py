@@ -432,14 +432,17 @@ class UnitBaseCombat(BaseClass):
             
             # Update glow color if active
             if self.glowidx != None:
-                glowobjectmanager.SetColor(self.glowidx, self.GetTeamColor())
+                glowobjectmanager.SetColor(self.glowidx, self.GetTeamColor(True))
                 
         def OnTeamColorChanged(self):
             super().OnTeamColorChanged()
             
+            teamcolor = self.GetTeamColor(True)
             # Update glow color if active
             if self.glowidx != None:
-                glowobjectmanager.SetColor(self.glowidx, self.GetTeamColor())
+                glowobjectmanager.SetColor(self.glowidx, teamcolor)
+            if self.incoverparticle:
+                self.incoverparticle.SetControlPoint(1, teamcolor)
                 
     def UpdateSensingDistance(self):
         if not self.senses:
@@ -538,15 +541,7 @@ class UnitBaseCombat(BaseClass):
         self.__locomotionfacingonly = locomotionfacingonly
         self.UpdateMoveMethods()
         
-    #debugmoving = 0.0
     def PerformLocomotion(self):
-        """if self.mv.forwardmove > 0.0:
-            if not self.debugmoving:
-                print('Unit moving! %f' % (gpGlobals.curtime))
-                self.debugmoving = True
-        else:
-            self.debugmoving = False"""
-            
         self.mv.interval = gpGlobals.curtime - self.GetLastThink()
         self.locomotion.PerformMovement(self.mv)
         self.simulationtime = gpGlobals.curtime
@@ -564,7 +559,6 @@ class UnitBaseCombat(BaseClass):
             newpos = Vector()
             newangles = QAngle()
             success, finished = self.GetIntervalMovement(interval, newpos, newangles)
-            #print('Success: %s, finished: %s, interval: %s, oldpos: %s, newpos: %s, newangles: %s' % (success, finished, interval, self.GetAbsOrigin(), newpos, newangles))
             if success and not finished:
                 if self.GetMoveType() == MOVETYPE_STEP:
                     if not (self.GetFlags() & FL_FLY):
@@ -595,7 +589,22 @@ class UnitBaseCombat(BaseClass):
             
     def PerformSensing(self):
         self.senses.PerformSensing()
-        
+
+    _sensing_suppress_count = 0
+    _force_sense_next_think = False
+
+    def PushSuppressSensing(self):
+        """Suppress enemy sensing while executing non-combat orders."""
+        self._sensing_suppress_count += 1
+
+    def PopSuppressSensing(self):
+        """Restore enemy sensing and schedule an immediate scan on next think."""
+        if self._sensing_suppress_count <= 0:
+            return
+        self._sensing_suppress_count -= 1
+        if self._sensing_suppress_count == 0:
+            self._force_sense_next_think = True
+
     def UpdateMoveMethods(self):
         """ Updates the locomotion and navigation methods.
 
@@ -622,8 +631,16 @@ class UnitBaseCombat(BaseClass):
         
         self.UpdateServerAnimation()
         
-        self.PerformSensing()
-        self.UpdateActiveEnemy()
+        if self._sensing_suppress_count == 0:
+            if self._force_sense_next_think:
+                self._force_sense_next_think = False
+                if self.senses:
+                    self.senses.ForcePerformSensing()
+            else:
+                self.PerformSensing()
+            self.UpdateActiveEnemy()
+        elif self.enemy and not self.forcedenemy:
+            self.enemy = None
                 
         if self.controllerplayer is None:
             if not self.unit_ai_disable.GetBool():
@@ -780,7 +797,6 @@ class UnitBaseCombat(BaseClass):
         if not self.canjump and self.mv.jump:
             self.mv.upmove = 500.0
         
-        #self.eyepitch = cmd.viewangles.x
         self.eyeyaw = cmd.viewangles.y
         
         self.mv.interval = gpGlobals.frametime
@@ -842,13 +858,11 @@ class UnitBaseCombat(BaseClass):
         self.hidingspotpos = spotpos
         self.used_cover_spots[spotid] = self.GetHandle()
         return True
-            
-        #print('#%d Unit taking hiding spot #%d' % (self.entindex(), spotid))
-        
+
     def FreeCoverSpot(self, dispatch_event=True):
         if self.hidingspotid is None:
             return
-        #print('#%d Unit freeing hiding spot #%d' % (self.entindex(), self.hidingspotid))
+
         del self.used_cover_spots[self.hidingspotid]
         self.hidingspotid = None
 
@@ -957,23 +971,12 @@ class UnitBaseCombat(BaseClass):
                testclosestpos (Vector|None): Position used for determining the "best" cover spot.
         """
         coverspot = None
-        
-        #ndebugoverlay.Box(position, -Vector(8, 8, 8), Vector(8, 8, 8), 255, 0, 0, 255, 5.0)
-        #if testclosestpos:
-        #    ndebugoverlay.Box(testclosestpos, -Vector(8, 8, 8), Vector(8, 8, 8), 255, 255, 0, 255, 5.0)
-        
         coverspots = GetHidingSpotsInRadius(position, searchradius, self, sortpos=testclosestpos)
         if coverspots:
             coverspots = [hs for hs in coverspots if hs[0] not in self.used_cover_spots]
             if coverspots:
                 coverspot = coverspots[0]
-                
-        #for hs in coverspots:
-        #    ndebugoverlay.Box(hs[1], -Vector(8, 8, 8), Vector(8, 8, 8), 255, 0, 0, 255, 5.0)
-        
-        #if coverspot:
-        #    ndebugoverlay.Box(coverspot[1], -Vector(12, 12, 8), Vector(12, 12, 8), 0, 255, 0, 255, 5.0)
-        
+
         return coverspot
         
     def MoveOrderInternal(self, position, angle=None, selection=[], target=None, originalposition=None, 
@@ -1357,7 +1360,6 @@ class UnitBaseCombat(BaseClass):
         if isclient:
             healfx = self.ParticleProp().Create("pg_combine_heavy_shield", PATTACH_ABSORIGIN_FOLLOW)
             healfx.SetControlPoint(1, self.GetTeamColor())
-            #healfx.SetControlPoint(2, Vector(self.CollisionProp().BoundingRadius2D(), 1.0, 0.0))
 
     if isclient:
         def MoveSound(self):
@@ -1596,6 +1598,15 @@ class UnitBaseCombat(BaseClass):
             
     else:
         def EnableGlow(self, enable=True):
+            # Keeper / non-team paths still use direct studio glow.
+            # Combat team-color glow goes through EnableTeamColorGlow → unitglow.
+            if getattr(self, '_unitglow_wanted', False):
+                if enable:
+                    self.EnableTeamColorGlow()
+                else:
+                    self.DisableTeamColorGlow()
+                return
+
             if self.glowidx != None:
                 glowobjectmanager.UnregisterGlowObject(self.glowidx)
                 self.glowidx = None
