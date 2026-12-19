@@ -100,6 +100,12 @@ unit-specific properties.
 """
 
 
+"""Unit information system for Lambda Wars.
+
+Provides base classes and utilities for unit definitions, creation,
+and management including unit lists, population tracking, and
+unit-specific properties.
+"""
 def BuildDamageTypeString(ent_dmg_types):
     """Build a string representation of damage types.
     

@@ -110,6 +110,7 @@ RegisterGamePackage(
 
         # Notifications system
         'notifications',
+        '#voice_radio',
         
         # Gamerules
         'gamerules.info',
