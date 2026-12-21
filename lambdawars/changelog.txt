@@ -33,6 +33,8 @@ Fixes:
 - Fixed flamers could play "building" animations.
 - Fixed team color feature wouldn't update some visual elements like unit selection circle or flag capture progress.
 - Fixed manhack bodygroup for metrocops.
+- Fixed multiplayer connectivity issues (e.g., Metrocops with shields getting stuck in a T-pose, or buildings only having the "Cancel" ability).
+- Fixed dedicated servers connectivity issues.
 
 Game:
 - Maps can now have proper custom name that can be specified in the .res file.
