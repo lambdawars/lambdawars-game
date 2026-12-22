@@ -22,11 +22,11 @@ class UnitMortarSynth(BaseClass):
     aiclimb = False
     LocomotionClass = UnitBaseAirLocomotion
     gibmodelnames = [
-        'models\Gibs\mortarsynth_gib_1.mdl',
-        'models\Gibs\mortarsynth_gib_2.mdl',
-        'models\Gibs\mortarsynth_gib_3.mdl',
-        'models\Gibs\mortarsynth_gib_4.mdl',
-        'models\Gibs\mortarsynth_gib_5.mdl',
+        'models/Gibs/mortarsynth_gib_1.mdl',
+        'models/Gibs/mortarsynth_gib_2.mdl',
+        'models/Gibs/mortarsynth_gib_3.mdl',
+        'models/Gibs/mortarsynth_gib_4.mdl',
+        'models/Gibs/mortarsynth_gib_5.mdl',
     ]
 
     def Precache(self):

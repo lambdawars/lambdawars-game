@@ -69,7 +69,12 @@ class PlayerInfo(object):
     color = property(__GetColor, __SetColor, None, "Set the color of this player")
      
 class PlayerDB(defaultdict):
-    def  __setitem__(self, ownernumber, playerinfo):
+    def __missing__(self, ownernumber):
+        playerinfo = self.default_factory()
+        self[ownernumber] = playerinfo
+        return playerinfo
+
+    def __setitem__(self, ownernumber, playerinfo):
         super().__setitem__(ownernumber, playerinfo)
         playerinfo.Setup(ownernumber)
         if isserver and srcmgr.levelinit == True:
@@ -177,7 +182,7 @@ def SavePlayerMgrData(fields, *args, **kwargs):
             
 @receiver(saverestore_restore)
 def RestorePlayerMgrData(fields, *args, **kwargs):
-    relationshipregex = re.compile('relationship_(?P<p1>\d+)_(?P<p2>\d+)')
+    relationshipregex = re.compile(r'relationship_(?P<p1>\d+)_(?P<p2>\d+)')
     
     for name, value in fields.items():
         match = relationshipregex.match(name)

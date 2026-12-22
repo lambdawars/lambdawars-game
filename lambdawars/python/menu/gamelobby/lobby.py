@@ -368,7 +368,7 @@ class WebGameLobby(WebLobby):
                 if faction == '__random__':
                     settings_factions = set(self.settingsinfo.availablefactions.keys())
                     settings_factions.discard('__random__')
-                    faction = random.sample(settings_factions, 1)[0]
+                    faction = random.sample(list(settings_factions), 1)[0]
 
                 player.SetString('faction', faction)
                 player.SetColor('color', self.settingsinfo.allcolors.get(playerdata['color'], {'color' : Color(0, 255, 0, 255)})['color'])

@@ -332,7 +332,7 @@ class GroupGeneric(GroupBase):
 
     def FindAndAddUnitRules(self):
         """Find ability rules for a small random subset of units in the group."""
-        units = random.sample(self.units, min(3, len(self.units)))
+        units = random.sample(list(self.units), min(3, len(self.units)))
         self.FindRulesForUnits(units)
 
     # Decide on whether to add this unit to this existing group
@@ -379,7 +379,7 @@ class GroupRandomAttackMove(GroupGeneric):
     category = 'attack'
 
     def StateActive(self):
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         self.FindAndAddUnitRules()
 
@@ -410,7 +410,7 @@ class GroupAttackEnemyBuilding(GroupRandomAttackMove):
 
     def StateActive(self):
         """Attack-move toward the current target building or disband when done."""
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         if not self.curtarget:
             self.DisbandGroup()
@@ -517,7 +517,7 @@ class GroupDefend(GroupGeneric):
         When idle for a while, this group may decide to convert into an
         attacking group if enough units are present and the category is allowed.
         """
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         self.FindAndAddUnitRules()
 
@@ -582,7 +582,7 @@ class GroupBuilder(GroupGeneric):
         return super().MatchesUnit(unit)
 
     def StateActive(self):
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         if unit.orders:
             return
@@ -611,7 +611,7 @@ class GroupScout(GroupGeneric):
         return super().MatchesUnit(unit)
 
     def StateActive(self):
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         if unit.enemy and not unit.cloaked and unit.energy > 25 and 'infiltrate' in unit.abilitiesbyname:
             simulatedplayer = SimulatedPlayer(self.sai.ownernumber, selection=[unit.GetHandle()])
