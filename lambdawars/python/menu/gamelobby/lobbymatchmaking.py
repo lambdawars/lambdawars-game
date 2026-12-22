@@ -187,7 +187,7 @@ class LobbyMatchmaking(SteamMatchmakingServerListResponse, SteamMatchmakingRules
             print('ServerResponded: IP: %s, Steam ID: %s, Ping: %d' % (details.netadr.GetConnectionAddressString(),
                                                                        details.steamid, details.ping))
 
-        if details.ping > mm_dedicated_server_max_ping.GetInt():
+        if not mm_password.GetString() and details.ping > mm_dedicated_server_max_ping.GetInt():
             if mm_debug_findserver.GetBool():
                 print('ServerResponded: Skipping server due ping being higher than %d' %
                       mm_dedicated_server_max_ping.GetInt())

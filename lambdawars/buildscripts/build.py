@@ -301,6 +301,12 @@ copyfiles = [
     'lambdawars/icon.tga',
     'lambdawars/icon_big.tga',
     'lambdawars/whitelist.cfg',
+
+    'platform/vgui/hud/800corner.tga',
+    'platform/vgui/hud/800corner1.tga',
+    'platform/vgui/hud/800corner2.tga',
+    'platform/vgui/hud/800corner3.tga',
+    'platform/vgui/hud/800corner4.tga',
 ]
 
 def RenameFiles(target_folder, rename_files):
