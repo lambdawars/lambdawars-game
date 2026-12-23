@@ -23,5 +23,6 @@ from .mapboundary import FuncMapBoundary
 from .throwable_object import ThrowableObject
 
 if isserver:
+    from .precache import PrecacheOnce, precache_once
     from .unitmaker import CBaseNPCMaker, CNPCMaker
     from .triggerarea import CTriggerArea
