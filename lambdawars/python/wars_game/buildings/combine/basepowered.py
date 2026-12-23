@@ -382,17 +382,16 @@ class PoweredBuildingInfo(WarsBuildingInfo):
     @staticmethod
     def IsPoweredAt(pos, ownernumber):
         # Check nearby a power generator
-        inrange = False
-        for p in unitlistpertype[ownernumber]['build_comb_powergenerator']:
-            if p.constructionstate != p.BS_CONSTRUCTED or p.IsMarkedForDeletion():
-                continue
-            if not p.IsAlive():
-                continue
-            if p.GetAbsOrigin().DistTo(pos) < PoweredGeneratorInfo.powerrange:
-                inrange = True
-                break
+        for gentype in ('build_comb_powergenerator', 'build_comb_powergenerator_big'):
+            for p in unitlistpertype[ownernumber][gentype]:
+                if p.constructionstate != p.BS_CONSTRUCTED or p.IsMarkedForDeletion():
+                    continue
+                if not p.IsAlive():
+                    continue
+                if p.GetAbsOrigin().DistTo(pos) < p.unitinfo.powerrange:
+                    return True
 
-        return inrange
+        return False
 
     def IsValidPosition(self, pos):
         if not self.IsPoweredAt(pos, self.ownernumber):
