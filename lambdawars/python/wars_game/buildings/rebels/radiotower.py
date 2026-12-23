@@ -10,13 +10,17 @@ if isserver:
 @entity('build_reb_radiotower', networked=True)
 class RebelsRadioTower(BaseClass):
     if isclient:
-        def OnBuildStateChanged(self):
-            super(RebelsRadioTower, self).OnBuildStateChanged()
+        def OnConstructionStateChanged(self):
+            super(RebelsRadioTower, self).OnConstructionStateChanged()
             
-            if self.isproducing:
+            if self.constructionstate == self.BS_CONSTRUCTED:
                 self.StartChimneySmoke()
             else:
                 self.StopChimneySmoke()
+
+        def ExplodeHandler(self, event):
+            self.StopChimneySmoke()
+            super(RebelsRadioTower, self).ExplodeHandler(event)
                 
         def UpdateOnRemove(self):
             super(RebelsRadioTower, self).UpdateOnRemove()
