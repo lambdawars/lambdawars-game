@@ -1,5 +1,5 @@
 from srcbase import DONT_BLEED, kRenderFxNoDissipation, kRenderGlow, SOLID_NONE, SOLID_VPHYSICS
-from vmath import Vector, QAngle
+from vmath import Vector, QAngle, vec3_origin
 from entities import networked, entity, Activity
 from fields import BooleanField, SetField
 from math import ceil
@@ -72,15 +72,17 @@ class UnitBaseScanner(BaseClass):
             # Have to do this here because sprites do not go across level transitions
             self.eyeflash = CSprite.SpriteCreate("sprites/blueflare1.vmt", self.GetLocalOrigin(), False)
             self.eyeflash.SetTransparency(kRenderGlow, 255, 255, 255, 0, kRenderFxNoDissipation)
-            self.eyeflash.SetAttachment(self, self.LookupAttachment("light"))
+            self.eyeflash.SetParent(self, self.LookupAttachment("light"))
+            self.eyeflash.SetLocalOrigin(vec3_origin)
             self.eyeflash.SetBrightness(0)
             self.eyeflash.SetScale(1.4)
 
         def AttackFlash(self):
             self.EmitSound("%s.AttackFlash" % (self.soundprefix))
-            self.eyeflash.SetScale(1.8)
-            self.eyeflash.SetBrightness(255)
-            self.eyeflash.SetColor(255, 255, 255)
+            if self.eyeflash:
+                self.eyeflash.SetScale(1.8)
+                self.eyeflash.SetBrightness(255)
+                self.eyeflash.SetColor(255, 255, 255)
 
             # if self.enemy:
             # Vector pos = GetEnemyLKP()
@@ -90,7 +92,8 @@ class UnitBaseScanner(BaseClass):
             self.SetThink(self.EndAttackFlashThink, gpGlobals.curtime + 0.1, 'EndAttackFlashThink')
 
         def EndAttackFlashThink(self):
-            self.eyeflash.SetBrightness(0)
+            if self.eyeflash:
+                self.eyeflash.SetBrightness(0)
 
     def RepairStep(self, intervalamount, repairhpps):
         if self.health >= self.maxhealth:
