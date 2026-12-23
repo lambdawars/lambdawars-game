@@ -1646,7 +1646,7 @@ class CharacterRebelSoldier(RebelInfo):
     description = '#CharRebSoldier_Description'
     techrequirements = []
     maxspeed = 250
-    viewdostance = 850
+    viewdistance = 850
     health = 1000
     buildtime = 0.01
     scrapdropchance = 1.0
