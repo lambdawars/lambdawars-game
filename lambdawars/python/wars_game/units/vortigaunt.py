@@ -1,6 +1,6 @@
-from srcbase import (MOVETYPE_FLY, SOLID_BBOX, FSOLID_TRIGGER, FSOLID_NOT_SOLID, COLLISION_GROUP_NONE, MASK_SHOT, MASK_SOLID, BLOOD_COLOR_GREEN,
-                     MOVETYPE_NONE, kRenderTransAddFrameBlend, kRenderFxNone, DMG_SHOCK, FL_NPC, MASK_SOLID_BRUSHONLY)
-from vmath import Vector, QAngle, VectorVectors, VectorNormalize, vec3_origin, AngleVectors, DotProduct, RemapValClamped
+from srcbase import (SOLID_BBOX, FSOLID_NOT_SOLID, COLLISION_GROUP_NONE, MASK_SHOT, BLOOD_COLOR_GREEN,
+                     MOVETYPE_NONE, kRenderTransAddFrameBlend, kRenderFxNone, FL_NPC, MASK_SOLID_BRUSHONLY)
+from vmath import Vector, QAngle, VectorVectors, VectorNormalize, RemapValClamped
 from core.units import UnitInfo, UnitBaseCombatHuman as BaseClass, EventHandlerAnimation
 from unit_helper import UnitAnimConfig, LegAnimType_t
 import random
@@ -8,7 +8,7 @@ import random
 from utils import UTIL_SetOrigin, UTIL_TraceLine, trace_t
 from entities import entity, Activity, FBEAM_FADEOUT, FOWFLAG_HIDDEN, FOWFLAG_NOTRANSMIT
 from gameinterface import ConVar, PrecacheMaterial
-from sound import ATTN_NORM, CSoundParameters, EmitSound, CHAN_BODY
+from sound import CSoundParameters, EmitSound, CHAN_BODY
 from animation import Animevent
 from fields import BooleanField
 from particles import PrecacheParticleSystem, PATTACH_POINT_FOLLOW, PATTACH_ABSORIGIN_FOLLOW
@@ -29,9 +29,6 @@ else:
     from entities import ClientEntityList, C_BaseEntity as BaseDispelEffect, SHOULDTRANSMIT_START, SHOULDTRANSMIT_END
     from te import ClientEffectRegistration, FX_AddQuad, FXQUAD_BIAS_SCALE, FXQUAD_BIAS_ALPHA, FXQUAD_COLOR_FADE
     
-COS_30 = 0.866025404 # sqrt(3) / 2
-COS_60 = 0.5 # sqrt(1) / 2
-
 if isserver:
     g_debug_vortigaunt_aim = ConVar( "g_debug_vortigaunt_aim", "0" )
     
@@ -90,25 +87,15 @@ class UnitVortigaunt(BaseClass):
     HAND_LEFT = 0
     HAND_RIGHT = 1
     HAND_BOTH = 2
-    
-    VORTIGAUNT_LIMP_HEALTH = 20
-    VORTIGAUNT_SENTENCE_VOLUME = 0.35 # volume of vortigaunt sentences
-    VORTIGAUNT_VOL = 0.35 # volume of vortigaunt sounds
-    VORTIGAUNT_ATTN = ATTN_NORM # attenutation of vortigaunt sentences
-    VORTIGAUNT_HEAL_RECHARGE = 30.0 # How long to rest between heals
-    VORTIGAUNT_ZAP_GLOWGROW_TIME = 0.5 # How long does glow last
-    VORTIGAUNT_HEAL_GLOWGROW_TIME = 1.4 # How long does glow last
-    VORTIGAUNT_GLOWFADE_TIME = 0.5 # How long does it fade
-    VORTIGAUNT_CURE_LIFESPAN = 8.0 # cure tokens only live this long (so they don't get stuck on geometry)
-    
-    VORTIGAUNT_BEAM_ALL = 1
+
+    VORTIGAUNT_BEAM_ALL = -1
     VORTIGAUNT_BEAM_ZAP = 0
     VORTIGAUNT_BEAM_HEAL = 1
     VORTIGAUNT_BEAM_DISPEL = 2
-    
+
     DISPELRANGE_SENSE = 600.0
     DISPELRANGE = 512.0
-    
+
     energyregenrate = 3.0 # Dynamicly set in UnitThink
     energyregenrateincombat = 0.3334
     energyregenratenotincombat = 1.0
@@ -118,7 +105,6 @@ class UnitVortigaunt(BaseClass):
     glowchangetime = 0.0
     glowage = 0.0
     stoploopingsounds = False
-    curglowindex = 0
     bugbait = None
     larvalextract = False
 
@@ -169,8 +155,9 @@ class UnitVortigaunt(BaseClass):
             
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
-                
+
             self.ClearBeams()
+            self.ClearHandGlow()
 
         def Event_Killed(self, info):
             super().Event_Killed(info)
@@ -210,54 +197,13 @@ class UnitVortigaunt(BaseClass):
             if isincombat != self.wasincombat:
                 self.wasincombat = isincombat
                 if isincombat:
-                    #print('Vortigaunt changed to combat state')
                     self.energyregenrate = self.energyregenrate_old * self.energyregenrateincombat
                 else:
-                    #print('Vortigaunt is no longer in combat')
                     self.energyregenrate = self.energyregenrate_old * self.energyregenratenotincombat
     
         def ArmBeam(self, beamType, nHand):
             """ Small beam from arm to nearby geometry """
-            # This code has been disabled as it seems to quickly overload the particle system and cause crashes
-            """tr = trace_t()
-            flDist = 1.0
-            side = -1 if (nHand == self.HAND_LEFT) else 1
-
-            forward = Vector()
-            right = Vector()
-            up = Vector()
-            AngleVectors( self.GetLocalAngles(), forward, right, up )
-            vecSrc = self.GetLocalOrigin() + up * 36 + right * side * 16 + forward * 32
-
-            for i in range(0, 3):
-                vecAim = forward * random.uniform( -1, 1 ) + right * side * random.uniform( 0, 1 ) + up * random.uniform( -1, 1 )
-                tr1 = trace_t()
-                UTIL_TraceLine ( vecSrc, vecSrc + vecAim * (10*12), MASK_SOLID, self, COLLISION_GROUP_NONE, tr1)
-                
-                # Don't hit the sky
-                SURF_SKY = 0x0004
-                if tr1.surface.flags & SURF_SKY:
-                    continue
-
-                # Choose a farther distance if we have one
-                if flDist > tr1.fraction:
-                    tr = tr1
-                    flDist = tr.fraction
-
-            # Couldn't find anything close enough
-            if flDist == 1.0:
-                return
-
-            # Tell the client to start an arm beam
-            uchAttachment = self.lefthandattachment if (nHand==self.HAND_LEFT) else self.righthandattachment
-            self.SendMessage( [
-                self.VORTFX_ARMBEAM,
-                uchAttachment,
-                tr.endpos,
-                tr.plane.normal,
-            ] )"""
-            if self.VORTFX_ARMBEAM:
-                self.EmitSound("unit_vortigaunt_attack_dyn")
+            self.EmitSound("unit_vortigaunt_attack_dyn")
 
         def StartHandGlow(self, beamType, nHand):
             """ Put glowing sprites on hands """
@@ -266,9 +212,9 @@ class UnitVortigaunt(BaseClass):
             if self.glowchangetime > gpGlobals.curtime:
                 return
 
-            if (beamType is self.VORTIGAUNT_BEAM_DISPEL or 
-                beamType is self.VORTIGAUNT_BEAM_HEAL or 
-                beamType is self.VORTIGAUNT_BEAM_ZAP):
+            if (beamType == self.VORTIGAUNT_BEAM_DISPEL or
+                beamType == self.VORTIGAUNT_BEAM_HEAL or
+                beamType == self.VORTIGAUNT_BEAM_ZAP):
                     # Validate the hand's range
                     if nHand >= len( self.handeffect ):
                         return
@@ -284,7 +230,7 @@ class UnitVortigaunt(BaseClass):
                     self.handeffect[nHand].SetParent( self, self.lefthandattachment if (nHand==self.HAND_LEFT) else self.righthandattachment )
                     self.handeffect[nHand].SetMoveType( MOVETYPE_NONE )
                     self.handeffect[nHand].SetLocalOrigin( Vector( 8.0, 4.0, 0.0 ) )
-            elif beamType is self.VORTIGAUNT_BEAM_ALL:
+            elif beamType == self.VORTIGAUNT_BEAM_ALL:
                 assert( 0 )
 
         def EndHandGlow(self, beamType=VORTIGAUNT_BEAM_ALL):
@@ -336,18 +282,9 @@ class UnitVortigaunt(BaseClass):
                     vecTarget = self.enemy.BodyTarget( vecSrc, False )
                      
                     ndebugoverlay.Cross3D( vecTarget, 4.0, 255, 0, 0, True, 10.0 )
-                    #CBaseAnimating *pAnim = GetEnemy().GetBaseAnimating()
-                    #if pAnim:
-                    #    pAnim.DrawServerHitboxes( 10.0 )
 
-            # If we're too far off our center, the shot must miss!
-            #if DotProduct( vecAim, forward ) < COS_60:
-                # Missed, so just shoot forward
-            #    vecAim = forward
-            
             filter = CTraceFilterSkipFriendly(self, COLLISION_GROUP_NONE, self)
             tr = trace_t()
-            # UTIL_TraceLine(vecSrc, vecSrc + ( vecAim * attackinfo.maxrange ), MASK_SHOT, filter, tr)
             UTIL_TraceLine(vecSrc, vecSrc + (vecAim * attackinfo.maxrange * 1.1), MASK_SHOT, filter, tr)
 
             if g_debug_vortigaunt_aim.GetBool():
@@ -374,7 +311,6 @@ class UnitVortigaunt(BaseClass):
                 # hit like a 5kg object flying 100 ft/s
                 dmgInfo.SetDamageForce( vecAim * 5.0 * 100.0 * 12.0 )
                 if self.larvalextract and entity.IsUnit():
-                    #dmgInfo.AddDamage(entity.energy/2) 
                     dmgInfo.ScaleDamage(1.25) 
                 
                 # Our zaps do special things to antlions
@@ -497,8 +433,7 @@ class UnitVortigaunt(BaseClass):
 
                 dmgInfo = CTakeDamageInfo(self, self, vecDir, enemy.GetAbsOrigin(), 125, self.unitinfo.AttackRange.damagetype)
                 if self.larvalextract:
-                    #dmgInfo.AddDamage(enemy.energy) 
-                    dmgInfo.ScaleDamage(1.5) 
+                    dmgInfo.ScaleDamage(1.5)
                 # gib nearby antlions, knock over distant ones. 
                 if flDist < 250 and bDispel and isenemy:
                     # splat!
@@ -512,18 +447,7 @@ class UnitVortigaunt(BaseClass):
                         except AttributeError:
                             pass
                 if self.larvalextract and bDispel and isenemy:
-                    enemy.TakeEnergy(enemy.energy) 
-
-                    # Display an effect between us and the flipped creature
-                    # Tell the client to start an arm beam
-                    '''uchAttachment = enemy.LookupAttachment("mouth")
-                    self.SendMessage( [
-                        self.VORTFX_ARMBEAM,
-                        enemy.entindex(),
-                        uchAttachment,
-                        vecOrigin,
-                        Vector(0, 0, 1),
-                    ] )'''
+                    enemy.TakeEnergy(enemy.energy)
             
             # Stop our effects
             if bDispel:
@@ -547,7 +471,6 @@ class UnitVortigaunt(BaseClass):
             params = CSoundParameters()
             if self.GetParametersForSound( "NPC_Vortigaunt.StartHealLoop", params, None ):
                 ep = EmitSound( params )
-                #ep.pitch = 100 + m_iBeams * 10
                 ep.pitch = 150
 
                 self.EmitSoundFilter( filter, self.entindex(), ep )
@@ -582,7 +505,6 @@ class UnitVortigaunt(BaseClass):
             params = CSoundParameters()
             if self.GetParametersForSound( "NPC_Vortigaunt.ZapPowerup", params, None ):
                 ep = EmitSound( params )
-                #ep.pitch = 100 + m_iBeams * 10
                 ep.pitch = 150
         
                 self.EmitSoundFilter( filter, self.entindex(), ep )
@@ -624,7 +546,6 @@ class UnitVortigaunt(BaseClass):
             self.StartHandGlow( self.VORTIGAUNT_BEAM_DISPEL, self.HAND_RIGHT )
 
             # Boom!
-            #EmitSound( "NPC_Vortigaunt.DispelImpact" )
             params = CSoundParameters()
             if self.GetParametersForSound( "NPC_Vortigaunt.DispelImpact", params, None ):
                 filter = CPASAttenuationFilter(self)
@@ -638,7 +559,7 @@ class UnitVortigaunt(BaseClass):
     else:
         def ReceiveMessage(self, msg):
             messageType = msg[0]
-            if messageType is self.VORTFX_ZAPBEAM:
+            if messageType == self.VORTFX_ZAPBEAM:
                 # Find our attachment point
                 attachment = msg[1]
                 
@@ -656,7 +577,7 @@ class UnitVortigaunt(BaseClass):
                     effect.SetControlPoint(0, vecStart)
                     effect.SetControlPoint(1, vecEndPos)
 
-            elif messageType is self.VORTFX_ARMBEAM:
+            elif messageType == self.VORTFX_ARMBEAM:
                 if len(msg) == 5:
                     entindex = msg[1]
                     ent = ClientEntityList().GetBaseEntityFromHandle(ClientEntityList().EntIndexToHandle(entindex))
@@ -688,7 +609,6 @@ class UnitVortigaunt(BaseClass):
     def LarvalExtract(self, event):
         if self.bugbait:
             self.bugbait.Detonate(self)
-        #self.EmitSound('Test1') 
         self.skin = 1
         self.energyregenrateincombat = 1.3334
         self.energyregenratenotincombat = 1.6667
@@ -818,8 +738,6 @@ class VortigauntEffectDispel(BaseDispelEffect):
 
     if isserver:
         def Spawn(self):
-            self.Precache()
-
             UTIL_SetSize( self, Vector( -4, -4, -4 ), Vector( 4, 4, 4 ) )
 
             self.SetSolid(SOLID_BBOX)
@@ -836,12 +754,11 @@ class VortigauntEffectDispel(BaseDispelEffect):
             self.SetNextThink( gpGlobals.curtime + 2.0 )
     else:
         def UpdateOnRemove(self):
+            super(VortigauntEffectDispel, self).UpdateOnRemove()
+
             if self.effect:
                 self.effect.StopEmission()
                 self.effect = None
-
-            if self.dlight != None:
-                self.dlight.die = gpGlobals.curtime
 
         def OnDataChanged(self, type):
             if self.fadeout:
@@ -861,32 +778,13 @@ class VortigauntEffectDispel(BaseDispelEffect):
                     self.effect = None
  
             # Turn on
-            if state == SHOULDTRANSMIT_START:
-                self.effect = self.ParticleProp().Create("vortigaunt_hand_glow", PATTACH_ABSORIGIN_FOLLOW)
-                self.effect.SetControlPointEntity(0, self)
-
-        def SetupEmitters(self):
-            """ Create our emitter """
-            self.dlight = None
-
-            self.dlight = effects.CL_AllocDlight(index)
-            self.dlight.origin = self.GetAbsOrigin()
-            self.dlight.color.r = 64
-            self.dlight.color.g = 255
-            self.dlight.color.b = 64
-            self.dlight.radius = 0
-            self.dlight.minlight = DLIGHT_MINLIGHT
-            self.dlight.die = FLT_MAX
-
-            return True
-            
-        def ClientThink(self):
-            if self.dlight != None:
-                self.dlight.origin = self.GetAbsOrigin()
-                self.dlight.radius = DLIGHT_RADIUS
+            if state == SHOULDTRANSMIT_START and not self.fadeout:
+                if not self.effect:
+                    self.effect = self.ParticleProp().Create("vortigaunt_hand_glow", PATTACH_ABSORIGIN_FOLLOW)
+                    if self.effect:
+                        self.effect.SetControlPointEntity(0, self)
                 
         effect = None
-        dlight = None
 
 # Register unit
 class VortigauntInfo(UnitInfo):
