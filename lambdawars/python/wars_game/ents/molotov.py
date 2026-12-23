@@ -1,5 +1,4 @@
-from srcbase import (SOLID_BBOX, FSOLID_NOT_STANDABLE, COLLISION_GROUP_PROJECTILE, COLLISION_GROUP_DEBRIS,
-                     FSOLID_VOLUME_CONTENTS, FSOLID_TRIGGER, DAMAGE_NO, DAMAGE_EVENTS_ONLY, DMG_BURN)
+from srcbase import SOLID_BBOX, FSOLID_NOT_STANDABLE, COLLISION_GROUP_DEBRIS, DMG_BURN
 from vmath import Vector
 from entities import entity
 from core.ents import ThrowableObject as BaseClass
@@ -10,7 +9,7 @@ from wars_game.abilities.throwmolotov import MolotovAttack
 from fields import BooleanField
 
 if isserver:
-    from entities import CTakeDamageInfo
+    from entities import CTakeDamageInfo, D_LI
 
 @entity('molotov', networked=True)
 class Molotov(BaseClass):
@@ -30,14 +29,8 @@ class Molotov(BaseClass):
             super().Spawn()
 
             self.SetModel(self.MOLOTOV_MODEL)
-
-            #self.SetSolid(SOLID_BBOX)
-            #self.SetMoveType(MOVETYPE_FLYGRAVITY)
             self.SetSolidFlags(FSOLID_NOT_STANDABLE)
-            #self.SetCollisionGroup(self.CalculateIgnoreOwnerCollisionGroup())
-            # Get better collision group?
             self.SetCollisionGroup(COLLISION_GROUP_DEBRIS)
-
             self.CreateVPhysics()
             
             thrower = self.GetThrower()
@@ -53,19 +46,15 @@ class Molotov(BaseClass):
             flame_entity.SetAttacker(self)
             flame_entity.SetFlameRadiusDamagePerSecond(0) # Pure visual
 
-            #self.SetTouch(self.MolotovTouch)
-            
     def CreateVPhysics(self):
         # Create the object in the physics system
         self.VPhysicsInitNormal(SOLID_BBOX, 0, False)
         self.VPhysicsGetObject().EnableDrag(False)
         return True
 
-    def Detonate(self, other):
+    def Detonate(self):
         self.SetTouch(None)
         self.is_burning_on_ground = True
-        #DispatchParticleEffect(self.molotov_particle_name, self.GetAbsOrigin(), QAngle(0, 0, 0))
-        #self.SetAbsVelocity(vec3_origin)
         if gpGlobals.curtime - self.__last_molotov_ignite_sound > 1.5:
             self.EmitSound('molotov.ignite')
             Molotov.__last_molotov_ignite_sound = gpGlobals.curtime
@@ -107,35 +96,22 @@ class Molotov(BaseClass):
             vel.x = vel.y = 0.0
             physobj.SetVelocity(vel, ang)
 
-        self.Detonate(None)
-
-    def MolotovTouch(self, other):
-        if other.IsSolidFlagSet(FSOLID_VOLUME_CONTENTS | FSOLID_TRIGGER):
-            # Some NPCs are triggers that can take damage (like antlion grubs). We should hit them.
-            if (other.takedamage == DAMAGE_NO) or (other.takedamage == DAMAGE_EVENTS_ONLY):
-                return
-
-        if other.GetCollisionGroup() == COLLISION_GROUP_PROJECTILE:
-            return
-                
-        self.Detonate(other)
+        self.Detonate()
 
     def MolotovBurnThink(self):
         if self.burn_start_thinktime + self.burn_time < gpGlobals.curtime:
             self.is_burning_on_ground = False
-            if gpGlobals.curtime - self.__last_molotov_ignite_sound > 1.0:
+            if gpGlobals.curtime - self.__last_molotov_extinguish_sound > 1.0:
                 self.EmitSound('molotov.extinguish')
                 Molotov.__last_molotov_extinguish_sound = gpGlobals.curtime
             self.SetThink(self.SUB_Remove, gpGlobals.curtime)
             return
 
         srcdamage = self.GetAbsOrigin()
-        #attacker = self.GetThrower()
-        self.damagecontroller = CreateUnit('unit_damage_controller', owner_number=self.GetOwnerNumber())
-        if self.GetThrower():
-            attacker = self.GetThrower()
-        else:
-            attacker = self.damagecontroller
+        attacker = self.GetThrower()
+        if not attacker and not self.damagecontroller:
+            self.damagecontroller = CreateUnit('unit_damage_controller', owner_number=self.GetOwnerNumber())
+        attacker = attacker or self.damagecontroller
 
         # TODO: in a better way!?
         attributes = {}
@@ -146,11 +122,15 @@ class Molotov(BaseClass):
         for target in targets:
             if not target or not target.IsUnit():
                 continue
+            if target.IRelationType(attacker) == D_LI:
+                continue
+            if gpGlobals.curtime - getattr(target, '_last_molotov_dmg_time', -1.0) < 0.095:
+                continue
+            target._last_molotov_dmg_time = gpGlobals.curtime
 
             dmg_info = CTakeDamageInfo(self, attacker, 0, DMG_BURN)
             dmg_info.SetDamagePosition(srcdamage)
             dmg_info.attributes = attributes
-            #dmg_info.forcefriendlyfire = True
 
             target.TakeDamage(dmg_info)
 
@@ -180,17 +160,17 @@ class Molotov(BaseClass):
         def UpdateOnRemove(self):
             if self.damagecontroller:
                 self.damagecontroller.Remove()
-            
+                self.damagecontroller = None
+
             super().UpdateOnRemove()
 
     burn_start_thinktime = 0
-    #MOLOTOV_MODEL = 'models/pg_props/pg_weapons/pg_molotov.mdl'
     MOLOTOV_MODEL = "models/props_junk/garbage_glassbottle003a.mdl"
 
     __last_molotov_ignite_sound = 0
     __last_molotov_extinguish_sound = 0
 
-    burn_time = 3.0;
+    burn_time = 3.0
     molotov_particle = None
     molotov_particle_name = 'particle_molotov_BASE'
     damagecontroller = None
