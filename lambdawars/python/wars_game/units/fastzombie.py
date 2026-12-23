@@ -199,7 +199,7 @@ class UnitFastZombie(BaseClass):
 
         self.ReleaseHeadcrab(self.EyePosition(), vecLegsForce * 0.5, True, True, True)
 
-        super(FastZombie, self).BecomeTorso(vecTorsoForce, vecLegsForce)
+        super(UnitFastZombie, self).BecomeTorso(vecTorsoForce, vecLegsForce)
         
     if isserver:
         # Anim events
@@ -219,6 +219,7 @@ class UnitFastZombie(BaseClass):
     dismounttolerancez = 16.0
     
     headcrabclassname = 'unit_headcrab_fast'
+    headcrabmodel = 'models/headcrab.mdl'
     
     istorso = False
     isheadless = False

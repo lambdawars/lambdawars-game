@@ -368,9 +368,10 @@ class UnitStrider(BaseClass):
             inflictor = info.GetInflictor()
 
             # Two special cases for Combine Elite alt fire ability and Rebel rpg
-            entclsname = inflictor.GetClassname()
-            if entclsname == 'prop_combine_ball':
-                StunnedEffectInfo.CreateAndApply(self, attacker=inflictor, duration=3)
+            if inflictor:
+                entclsname = inflictor.GetClassname()
+                if entclsname == 'prop_combine_ball':
+                    StunnedEffectInfo.CreateAndApply(self, attacker=inflictor, duration=3)
 
             return damage
 

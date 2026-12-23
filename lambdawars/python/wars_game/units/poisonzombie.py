@@ -206,9 +206,8 @@ class UnitPoisonZombie(BaseClass):
         qaPunch = QAngle(45, random.randint(-5, 5), random.randint(-5, 5))
         AngleVectors(self.GetLocalAngles(), forward)
         forward = forward * 200
-        ClawAttack( GetClawAttackRange(), sk_zombie_poison_dmg_spit.GetFloat(), qaPunch, forward, ZOMBIE_BLOOD_BITE )
         attackinfo = self.unitinfo.AttackMelee
-        self.ClawAttack(attackinfo.maxrange, attackinfo.damage, qaPunch, right + forward, self.ZOMBIE_BLOOD_BITE)
+        self.ClawAttack(attackinfo.maxrange, attackinfo.damage, qaPunch, forward, self.ZOMBIE_BLOOD_BITE)
         
     # Activity translation table
     acttables = {
@@ -233,6 +232,7 @@ class UnitPoisonZombie(BaseClass):
     throwcrab = 0
     nextcrabthrowtime = 0.0
     headcrabclassname = 'unit_headcrab_poison'
+    headcrabmodel = 'models/headcrabblack.mdl'
         
     ZOMBIE_BODYGROUP_NEST_BASE = 2 # First nest crab, +2 more
     ZOMBIE_BODYGROUP_THROW = 5 # The crab in our hand for throwing

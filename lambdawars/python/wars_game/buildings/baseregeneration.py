@@ -184,7 +184,6 @@ class PassiveRegeneration(BaseClass):
             self.healarea.SetOwnerEntity(self)
             self.healarea.SetParent(self)
             self.healarea.Activate()
-            self.UpdateHealAreaState()
 
             # import ndebugoverlay
             # ndebugoverlay.EntityBounds(self.healarea, 255, 0, 0, 255, 10.0)
@@ -195,37 +194,37 @@ class PassiveRegeneration(BaseClass):
             if self.healarea:
                 UTIL_Remove(self.healarea)
 
-        if isclient:
-            def UpdateOnRemove(self):
-                super().UpdateOnRemove()
+    if isclient:
+        def UpdateOnRemove(self):
+            super().UpdateOnRemove()
 
-                self.DisableRangeRadiusOverlay()
+            self.DisableRangeRadiusOverlay()
 
-            def EnableRangeRadiusOverlay(self):
-                if self.rangerangeoverlay:
-                    return
-                mins = self.CollisionProp().OBBMins()
-                range = self.healradius
-                self.rangerangeoverlay = self.ParticleProp().Create(self.rangerangeparticlename,
-                                                                    PATTACH_ABSORIGIN_FOLLOW, -1, Vector(0, 0, mins.z))
-                self.rangerangeoverlay.SetControlPoint(4, self.GetTeamColor())
-                self.rangerangeoverlay.SetControlPoint(2, Vector(range, 0, 0))
+        def EnableRangeRadiusOverlay(self):
+            if self.rangerangeoverlay:
+                return
+            mins = self.CollisionProp().OBBMins()
+            range = self.healradius
+            self.rangerangeoverlay = self.ParticleProp().Create(self.rangerangeparticlename,
+                                                                PATTACH_ABSORIGIN_FOLLOW, -1, Vector(0, 0, mins.z))
+            self.rangerangeoverlay.SetControlPoint(4, self.GetTeamColor())
+            self.rangerangeoverlay.SetControlPoint(2, Vector(range, 0, 0))
 
-            def DisableRangeRadiusOverlay(self):
-                if not self.rangerangeoverlay:
-                    return
-                self.ParticleProp().StopEmission(self.rangerangeoverlay, False, False, True)
-                self.rangerangeoverlay = None
+        def DisableRangeRadiusOverlay(self):
+            if not self.rangerangeoverlay:
+                return
+            self.ParticleProp().StopEmission(self.rangerangeoverlay, False, False, True)
+            self.rangerangeoverlay = None
 
-            def OnSelected(self, player):
-                super().OnSelected(player)
+        def OnSelected(self, player):
+            super().OnSelected(player)
 
-                self.EnableRangeRadiusOverlay()
+            self.EnableRangeRadiusOverlay()
 
-            def OnDeSelected(self, player):
-                super().OnDeSelected(player)
+        def OnDeSelected(self, player):
+            super().OnDeSelected(player)
 
-                self.DisableRangeRadiusOverlay()
+            self.DisableRangeRadiusOverlay()
 
     healarea = None
     healradius = 256
