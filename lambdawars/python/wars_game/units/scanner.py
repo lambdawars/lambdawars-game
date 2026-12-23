@@ -30,7 +30,7 @@ class UnitBaseScanner(BaseClass):
         super().Precache()
 
         # Sprites
-        m_nHaloSprite = self.PrecacheModel("sprites/light_glow03.vmt")
+        self.PrecacheModel("sprites/light_glow03.vmt")
         self.PrecacheModel("sprites/glow_test02.vmt")
 
     def Spawn(self):
@@ -47,15 +47,17 @@ class UnitBaseScanner(BaseClass):
             super().UpdateOnRemove()
 
             # Remove sprite
-            UTIL_Remove(self.eyeflash)
-            self.eyeflash = None
+            if self.eyeflash:
+                UTIL_Remove(self.eyeflash)
+                self.eyeflash = None
 
         def Event_Killed(self, info):
             super().Event_Killed(info)
 
             # Remove sprite
-            UTIL_Remove(self.eyeflash)
-            self.eyeflash = None
+            if self.eyeflash:
+                UTIL_Remove(self.eyeflash)
+                self.eyeflash = None
 
         def ShouldGib(self, info):
             return True
@@ -78,19 +80,16 @@ class UnitBaseScanner(BaseClass):
 
         def AttackFlash(self):
             self.EmitSound("%s.AttackFlash" % (self.soundprefix))
-            self.eyeflash.SetScale(1.8)
-            self.eyeflash.SetBrightness(255)
-            self.eyeflash.SetColor(255, 255, 255)
-
-            # if self.enemy:
-            # Vector pos = GetEnemyLKP()
-            # CBroadcastRecipientFilter filter
-            # te->DynamicLight( filter, 0.0, &pos, 200, 200, 255, 0, 300, 0.2, 50 )
+            if self.eyeflash:
+                self.eyeflash.SetScale(1.8)
+                self.eyeflash.SetBrightness(255)
+                self.eyeflash.SetColor(255, 255, 255)
 
             self.SetThink(self.EndAttackFlashThink, gpGlobals.curtime + 0.1, 'EndAttackFlashThink')
 
         def EndAttackFlashThink(self):
-            self.eyeflash.SetBrightness(0)
+            if self.eyeflash:
+                self.eyeflash.SetBrightness(0)
 
     def RepairStep(self, intervalamount, repairhpps):
         if self.health >= self.maxhealth:
@@ -160,7 +159,8 @@ class UnitScanner(UnitBaseScanner):
             cls.PrecacheScriptSound("NPC_SScanner.DeployMine")
 
             cls.PrecacheScriptSound("NPC_SScanner.FlyLoop")
-            UTIL_PrecacheOther("combine_mine")
+            if isserver:
+                UTIL_PrecacheOther("combine_mine")
         else:
             cls.PrecacheModel("models/gibs/scanner_gib01.mdl")
             cls.PrecacheModel("models/gibs/scanner_gib02.mdl")
@@ -205,7 +205,6 @@ class UnitScanner(UnitBaseScanner):
             )
 
         for gibmodel in gibmodels:
-            self.PrecacheModel(gibmodel)
             CGib.SpawnSpecificGibs(self, 1, 500, 250, gibmodel, lifetime)
 
         self.DeployMine()
@@ -215,7 +214,7 @@ class UnitScanner(UnitBaseScanner):
     def Spawn(self):
         super().Spawn()
 
-        if self.isclawscanner:
+        if isserver and self.isclawscanner:
             self.EquipMine()
 
     def OnDataChanged(self, type):
@@ -240,6 +239,7 @@ class UnitScanner(UnitBaseScanner):
         # iterate through all children
         mine = self.GetEquipedMine()
         if mine:
+            mine.UpdateLight(False, 0, 0, 0, 0)
             mine.SetParent(None)
             mine.SetAbsVelocity(self.GetAbsVelocity())
             mine.SetOwnerEntity(self)
@@ -373,7 +373,8 @@ class UnitObserver(UnitScanner):
     def Spawn(self):
         super().Spawn()
 
-        self.Cloak()
+        if isserver:
+            self.Cloak()
 
     cloakenergydrain = 0
     detector = True
