@@ -9,12 +9,11 @@ from core.units import UnitBase, PlaceUnit, CreateUnit, PrecacheUnit, UnitInfo, 
 from srcbase import FL_NPC
 from entities import entity, D_LI, D_HT, DENSITY_NONE, FOWFLAG_UNITS_MASK
 from utils import UTIL_EntitiesInSphere, UTIL_Remove
-from sound import soundengine
 from fields import IntegerField, VectorField, FloatField, ListField
 from particles import PrecacheParticleSystem, PATTACH_POINT_FOLLOW, PATTACH_POINT, PATTACH_ABSORIGIN, DispatchParticleEffect
 from fow import FogOfWarMgr
 from wars_game.statuseffects import StunnedEffectInfo
-from core.abilities import AbilityUpgrade, AbilityUpgradeValue
+from core.abilities import AbilityUpgrade
 from operator import itemgetter
 from navmesh import NavMeshGetPositionNearestNavArea
 from gamerules import gamerules
@@ -38,13 +37,10 @@ if isserver:
             outer.GetHandle().attackpriority = -4
             self.was_locomotionenabled = outer.locomotionenabled
             outer.locomotionenabled = False
-            # self.was_uncontrollable = outer.uncontrollable
-            # outer.uncontrollable = True
 
         def OnEnd(self):
             outer = self.outer
             outer.teleporting = False
-            # outer.uncontrollable = self.was_uncontrollable
             outer.GetHandle().attackpriority = self.old_attack_priority
             outer.locomotionenabled = self.was_locomotionenabled
 
@@ -52,7 +48,6 @@ if isserver:
             return self.ChangeTo(self.behavior.ActionIdle, 'Done teleporting')
 
         was_locomotionenabled = True
-        # was_uncontrollable = False
         old_attack_priority = 0
 
 
@@ -61,8 +56,7 @@ class AbilityTeleportUnits(AbilityTarget):
     displayname = "#AbilityTeleportUnits_Name"
     description = "#AbilityTeleportUnits_Description"
     image_name = 'vgui/rebels/abilities/rebel_teleport_units.vmt'
-    rechargetime = 15
-    # costs = [('requisition', 30)]
+    rechargetime = 20
     supportsautocast = False
     defaultautocast = False
     hidden = True
@@ -76,12 +70,12 @@ class AbilityTeleportUnits(AbilityTarget):
             return
 
         target_pos = self.mousedata.endpos
-        target = self.mousedata.ent
         owner = self.ownernumber
         unit = self.unit
 
-        target_is_teleporter = (target and target.IsUnit() and target.unitinfo.name == TeleporterInfo.name and
-                                unit.IRelationType(target) != D_HT)
+        if unit.teleporting_state != unit.STATE_NONE:
+            self.Cancel(debugmsg='Teleporter is already active')
+            return
 
         # Adjust position onto navigation mesh
         target_pos = NavMeshGetPositionNearestNavArea(target_pos, beneathlimit=256.0, maxradius=512.0)
@@ -140,7 +134,6 @@ class TeleporterInfo(WarsBuildingInfo):
             blocknavareas=False,
             blockdensitytype=DENSITY_NONE,
             attackpriority=-1,
-            # ignoreunitmovement = True,
         ),
     ]
     requirerotation = False
@@ -173,7 +166,6 @@ class UnitTeleporterRift(UnitBase):
                     PlaceUnit(unit, self.GetAbsOrigin())
                     unit.overrunspawned = True
             UTIL_Remove(self)
-    lifetime = 2.5
     unitlist = ['enemy_unit_rebel']
 
     def ShouldDraw(self):
@@ -225,7 +217,6 @@ class UnitTeleporterRift(UnitBase):
             return
         self.teleport_rift_fx = self.ParticleProp().Create(self.teleport_rift_fx_name, PATTACH_ABSORIGIN)
         self.EmitSound('rebels_teleport_rift_loop')
-        # DispatchParticleEffect(self.teleport_rift_fx_name, self.teleport_target_pos, self.GetAbsAngles())
 
     def DestroyRift(self):
         if not self.teleport_rift_fx:
@@ -244,7 +235,6 @@ class UnitTeleporterRift(UnitBase):
     def SpawnUnitThink(self):
         angle = self.GetAbsAngles()
         pos = self.GetAbsOrigin()
-        # for i in range(0, 10):
         if gamerules.info.name == 'overrun':
             for i in range(0, random.randint(1, 10)):
                 unitname = next(probchoice(self.overrun_unitlist[0], self.overrun_unitlist[1]))
@@ -347,23 +337,35 @@ class RebelsTeleporter(BaseClass):
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
 
+            self.CancelTeleport()
+
+        def Event_Killed(self, info):
+            super().Event_Killed(info)
+
+            self.CancelTeleport()
+
+        def CancelTeleport(self):
+            self.SetThink(None, 0, self.teleport_think_context)
+            if self.teleporting_state != self.STATE_NONE:
+                self.teleporting_state = self.STATE_NONE
+                self.UnblockAreas()
             self.ReleaseUnits()
             self.DestroyRift()
             self.DestroyRingBlocker()
             self.StopAllLoopingSounds()
+    else:
+        def UpdateOnRemove(self):
+            super().UpdateOnRemove()
 
-    def Event_Killed(self, info):
-        super().Event_Killed(info)
-
-        self.ReleaseUnits()
-        self.DestroyRift()
-        self.DestroyRingBlocker()
-        self.StopAllLoopingSounds()
+            self.DestroyTeleporterRing(create_flash=False)
+            self.DestroyTeleporterFlash()
 
     def ExplodeHandler(self, event):
         super().ExplodeHandler(event)
 
-        self.DestroyTeleporterRing()
+        if isclient:
+            self.DestroyTeleporterRing(create_flash=False)
+            self.DestroyTeleporterFlash()
 
     def SelectAndLockUnits(self):
         population = 0
@@ -415,7 +417,6 @@ class RebelsTeleporter(BaseClass):
 
         self.teleporting_state = self.STATE_WINDUP
         self.CreateRingBlocker()
-        # self.SetModel(self.unitinfo.modelname_blocking)
         self.teleport_target_pos = target_pos
         self.SetThink(self.WindUpEndThink, gpGlobals.curtime + 5.0, self.teleport_think_context)
         self.SetPoseParameter('progress', 1)
@@ -433,8 +434,6 @@ class RebelsTeleporter(BaseClass):
         self.StopSound('rebels_teleport_windup')
         self.EmitSound('rebels_teleport_loop_charging2')
         self.SetPoseParameter('progress', 3)
-        # for x in range(1, 3):
-        # self.SetThink(self.SetPoseParameter('progress', x), gpGlobals.curtime + (self.teleport_time/4.0)*x, self.teleport_think_context)
 
         self.SetThink(self.TeleportUnitsThink, gpGlobals.curtime + self.teleport_time, self.teleport_think_context)
 
@@ -450,7 +449,6 @@ class RebelsTeleporter(BaseClass):
     # Sequence IDLE
     def TeleportEnd(self):
         self.teleporting_state = self.STATE_NONE
-        # self.SetModel(self.unitinfo.modelname)
         self.SetPoseParameter('progress', 0)
         self.UnblockAreas()
         self.DestroyRingBlocker()
@@ -492,9 +490,6 @@ class RebelsTeleporter(BaseClass):
 
             StunnedEffectInfo.CreateAndApply(unit, attacker=self, duration=teleport_stun_duration)
 
-        # filter = CPASAttenuationFilter(targetpos, 'rebels_teleport_loop_charging1')
-        # self.EmitSoundFilter(filter, 0, 'rebels_teleport_loop_charging1', targetpos)
-
         del self.selected_units[:]
 
     def OnTeleportStateChanged(self):
@@ -528,34 +523,34 @@ class RebelsTeleporter(BaseClass):
             return
         self.teleport_base_fx = self.ParticleProp().Create(self.teleport_base_fx_name, PATTACH_POINT, "root")
 
-    def DestroyTeleporterRing(self):
-        if not self.teleport_ring01_fx:
-            return
+    def DestroyTeleporterRing(self, create_flash=True):
+        had_ring = False
+        if self.teleport_ring01_fx:
+            self.ParticleProp().StopEmission(self.teleport_ring01_fx, bForceRemoveInstantly=True)
+            self.teleport_ring01_fx = None
+            had_ring = True
+        if self.teleport_ring02_fx:
+            self.ParticleProp().StopEmission(self.teleport_ring02_fx, bForceRemoveInstantly=True)
+            self.teleport_ring02_fx = None
+        if self.teleport_ring03_fx:
+            self.ParticleProp().StopEmission(self.teleport_ring03_fx, bForceRemoveInstantly=True)
+            self.teleport_ring03_fx = None
 
-        self.ParticleProp().StopEmission(self.teleport_ring01_fx, bForceRemoveInstantly=True)
-        self.ParticleProp().StopEmission(self.teleport_ring02_fx, bForceRemoveInstantly=True)
-        self.ParticleProp().StopEmission(self.teleport_ring03_fx, bForceRemoveInstantly=True)
-        self.teleport_ring01_fx = None
-        self.teleport_ring02_fx = None
-        self.teleport_ring03_fx = None
+        if self.teleport_base_fx:
+            self.ParticleProp().StopEmission(self.teleport_base_fx)
+            self.teleport_base_fx = None
 
-        if not self.teleport_base_fx:
-            return
-        self.ParticleProp().StopEmission(self.teleport_base_fx)
-        self.teleport_base_fx = None
-
-        if self.teleport_flash_fx:
-            return
-
-        self.teleport_ring03_fx = self.ParticleProp().Create(self.teleport_flash_fx_name, PATTACH_POINT, "root")
-        self.SetThink(self.DestroyTeleporterFlash, gpGlobals.curtime + 1.0)
+        if create_flash and had_ring and not self.teleport_flash_fx:
+            self.teleport_flash_fx = self.ParticleProp().Create(self.teleport_flash_fx_name, PATTACH_POINT, "root")
+            self.SetThink(self.DestroyTeleporterFlash, gpGlobals.curtime + 1.0, self.teleport_flash_think_context)
 
     def DestroyTeleporterFlash(self):
+        self.SetThink(None, 0, self.teleport_flash_think_context)
         if not self.teleport_flash_fx:
             return
 
         self.ParticleProp().StopEmission(self.teleport_flash_fx)
-        self.teleport_base_fx = None
+        self.teleport_flash_fx = None
 
     def CreateRift(self):
         if self.teleport_rift:
@@ -581,8 +576,6 @@ class RebelsTeleporter(BaseClass):
     def DestroyRingBlocker(self):
         self.DestroyDummies()
 
-    # blocknavareas = False
-    # blockdensitytype = DENSITY_NONE
     autoconstruct = False
     barsoffsetz = 150.0
 
@@ -603,11 +596,11 @@ class RebelsTeleporter(BaseClass):
     teleport_flash_fx_name = 'pg_teleporter_flash'
 
     teleport_rift = None
-    teleport_ring_blocker = None
 
     teleport_time = 10
 
     teleport_think_context = 'TeleportThink'
+    teleport_flash_think_context = 'TeleportFlashThink'
 
     STATE_NONE = 0
     STATE_WINDUP = 1
