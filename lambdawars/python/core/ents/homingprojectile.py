@@ -13,6 +13,7 @@ import ndebugoverlay
 if isserver:
     from entities import CreateEntityByName, DispatchSpawn, CTakeDamageInfo, D_HT, FOWFLAG_HIDDEN, FOWFLAG_NOTRANSMIT
     from utils import UTIL_SetSize, UTIL_EntitiesInBox, UTIL_SetOrigin
+    from .precache import PrecacheOnce
     
 @entity('projectile_homing', networked=True)
 class HomingProjectile(BaseClass):
@@ -34,21 +35,21 @@ class HomingProjectile(BaseClass):
         """Client update hook used to keep the particle trail in sync."""
         super().OnDataChanged(type)
 
-        if self.IsDormant() or not self.FOWShouldShow():
-            if self.projfx:
-                self.projfx.StopEmission()
-                self.projfx = None
+        if not self.projfx:
             return
 
-        if self.projfx:
-            self.UpdateLastKnowOrigin()
-            self.projfx.SetControlPoint(1, self.lastorigin)
-            self.projfx.SetControlPoint(2, Vector(self.velocity, 0, 0))
-            
-            if (self.GetAbsOrigin() - self.lastorigin).Length() < 32.0:
-                self.projfx.StopEmission()
-                self.projfx.SetControlPoint(2, Vector(0, 0, 0))
-                return
+        if self.IsDormant() or not self.FOWShouldShow():
+            self.projfx.StopEmission()
+            self.projfx = None
+            return
+
+        self.UpdateLastKnowOrigin()
+        self.projfx.SetControlPoint(1, self.lastorigin)
+        self.projfx.SetControlPoint(2, Vector(self.velocity, 0, 0))
+
+        if (self.GetAbsOrigin() - self.lastorigin).Length() < 32.0:
+            self.projfx.StopEmission()
+            self.projfx.SetControlPoint(2, Vector(0, 0, 0))
                 
     def OnParticleEffectChanged(self):
         """(Client) Create or clear the homing particle effect if settings change."""
@@ -94,7 +95,8 @@ class HomingProjectile(BaseClass):
         def Spawn(self):
             """Initialize collision, model, and trigger/think behavior."""
             self.health = 1
-            self.Precache()
+            key = (self.__class__, self.modelname, self.particleeffect, self.pexplosioneffect)
+            PrecacheOnce(self, key)
             self.AddFOWFlags(FOWFLAG_HIDDEN | FOWFLAG_NOTRANSMIT)
 
             self.SetCollisionGroup(self.CalculateIgnoreOwnerCollisionGroup())
