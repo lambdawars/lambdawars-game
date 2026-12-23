@@ -54,7 +54,7 @@ class DestroyHQRebelBunkerInfo(RebelBunkerInfo):
     name = 'build_reb_bunker_destroyhq'
     techrequirements = ['build_reb_barracks_destroyhq']
     
-class RebelBunkerInfo(RebelBunkerInfo):
+class OverrunRebelBunkerInfo(RebelBunkerInfo):
     name = 'overrun_build_reb_bunker'
     techrequirements = ['or_tier2_research']
     costs = [('kills', 20)]
