@@ -1593,7 +1593,7 @@ class CharacterRebelMedicUpgradeHealth(UnitRebel):
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
 
-            self.EnableRangeRadiusOverlay()
+            self.DisableRangeRadiusOverlay()
 
         def EnableRangeRadiusOverlay(self):
             if self.rangerangeoverlay:
