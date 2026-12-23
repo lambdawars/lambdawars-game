@@ -1415,7 +1415,7 @@ def SavePopulationCap(fields, *args, **kwargs):
 
 @receiver(saverestore_restore)
 def RestorePopulationCap(fields, *args, **kwargs):
-    popcapmatcher = re.compile('popcap_(?P<owner>\d+)')
+    popcapmatcher = re.compile(r'popcap_(?P<owner>\d+)')
 
     for name, value in fields.items():
         match = popcapmatcher.match(name)

@@ -522,9 +522,9 @@ def RestoreResources(fields, *args, **kwargs):
     Args:
         fields (dict): Dictionary containing saved resource data.
     """
-    resource = re.compile('resource_(?P<owner>\d+)_(?P<type>[a-zA-Z]+)')
-    resourceacc = re.compile('resourceacc_(?P<owner>\d+)_(?P<type>[a-zA-Z]+)')
-    resourcecap = re.compile('resourcecap_(?P<owner>\d+)_(?P<type>[a-zA-Z]+)')
+    resource = re.compile(r'resource_(?P<owner>\d+)_(?P<type>[a-zA-Z]+)')
+    resourceacc = re.compile(r'resourceacc_(?P<owner>\d+)_(?P<type>[a-zA-Z]+)')
+    resourcecap = re.compile(r'resourcecap_(?P<owner>\d+)_(?P<type>[a-zA-Z]+)')
     
     for name, value in fields.items():
         match = resource.match(name)

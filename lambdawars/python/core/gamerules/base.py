@@ -1281,7 +1281,7 @@ class WarsBaseGameRules(CHL2WarsGameRules):
                 availablepositions.discard(otherpd.get('ownernumber', None))
                 
             # Pick a random position from the available set
-            playerdata['ownernumber'] = random.sample(self.BuildPreferredPositions(playerdata['team'], availablepositions), 1)[0]
+            playerdata['ownernumber'] = random.sample(list(self.BuildPreferredPositions(playerdata['team'], availablepositions)), 1)[0]
         else:
             playerdata['ownernumber'] = kvplayerdata.get('ownernumber', 2)
 

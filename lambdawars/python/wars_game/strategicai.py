@@ -27,7 +27,7 @@ class GroupCaptureControlPoint(GroupRandomAttackMove):
     curtarget = None
 
     def Init(self):
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         # Lower group counts when there are hardly units on the map
         # Bigger counts are needed in the later stages
@@ -108,7 +108,7 @@ class GroupCaptureControlPoint(GroupRandomAttackMove):
         return True
 
     def StateActive(self):
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         if not self.ShouldCaptureControlPoints(self.sai):
             self.DisbandGroup()
@@ -162,7 +162,7 @@ class GroupControlPoints(GroupBase):
             return
 
         # Update production rules (check buildings and decide on what to produce)
-        self.FindRulesForUnits(random.sample(self.units, min(3, len(self.units))))
+        self.FindRulesForUnits(random.sample(list(self.units), min(3, len(self.units))))
 
 
 class AbilityFortifyRule(AbilityRuleBase):
@@ -732,7 +732,7 @@ class GroupScrapSalvagers(GroupGeneric):
         return self.FindNearest(['scrap_marker', 'scrap_marker_small'], origin)
 
     def StateActive(self):
-        unit = random.sample(self.units, 1)[0]
+        unit = random.sample(list(self.units), 1)[0]
 
         if unit.orders:
             return

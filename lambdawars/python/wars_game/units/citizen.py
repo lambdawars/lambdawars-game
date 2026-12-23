@@ -123,7 +123,7 @@ class UnitCitizen(BaseClass):
         
     if isclient:
         citizenmodelname = None
-        citizenfmatcher = re.compile('models/Humans/.+/female_\d+.mdl')
+        citizenfmatcher = re.compile(r'models/Humans/.+/female_\d+.mdl')
         
         @property
         def isfemale(self):

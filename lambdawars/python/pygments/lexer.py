@@ -15,7 +15,7 @@ from pygments.filters import get_filter_by_name
 from pygments.token import Error, Text, Other, _TokenType
 from pygments.util import get_bool_opt, get_int_opt, get_list_opt, \
      make_analysator
-import collections
+import collections.abc
 
 
 __all__ = ['Lexer', 'RegexLexer', 'ExtendedRegexLexer', 'DelegatingLexer',
@@ -390,7 +390,7 @@ class RegexLexerMeta(LexerMeta):
 
     def _process_token(cls, token):
         """Preprocess the token component of a token definition."""
-        assert type(token) is _TokenType or isinstance(token, collections.Callable), \
+        assert type(token) is _TokenType or isinstance(token, collections.abc.Callable), \
                'token type must be simple type or callable, not %r' % (token,)
         return token
 

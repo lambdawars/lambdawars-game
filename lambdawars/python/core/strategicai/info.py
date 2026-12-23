@@ -147,7 +147,7 @@ def SaveActiveCPUPlayers(fields, *args, **kwargs):
 @receiver(saverestore_restore)
 def RestoreActiveCPUPlayers(fields, *args, **kwargs):
     """Recreate strategic AI players from saved state and call ``OnRestore``."""
-    cpuplayer = re.compile('saicpuplayer_(?P<owner>\d+)_(?P<difficulty>\d+)')
+    cpuplayer = re.compile(r'saicpuplayer_(?P<owner>\d+)_(?P<difficulty>\d+)')
     
     for name, value in fields.items():
         match = cpuplayer.match(name)

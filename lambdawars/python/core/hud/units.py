@@ -730,7 +730,7 @@ class BaseHudSingleUnit(Panel):
             if attackstext:
                 attackstext += ', '
             attackstext += 'dmg: %d, firerate: %.1f rps, range: %d' % (adjusteddamage, 1/(mainattack.attackspeed) if mainattack.attackspeed > 0 else 0, int(mainattack.maxrange))
-            if unit.IsUnit() and unit.unitinfo.tier is not 0:
+            if unit.IsUnit() and unit.unitinfo.tier != 0:
                 attackstext += ', tier: %d' % unit.unitinfo.tier
             if mainattack.usesbursts:
                 avgburst = int((mainattack.minburst + mainattack.maxburst)/2.0)

@@ -9,7 +9,7 @@ import pickle
 import pkgutil
 import traceback
 import time
-import imp
+import importlib
 
 try:
     import sqlite3
@@ -144,8 +144,8 @@ def get_svn_revision(path=None, startswith=None):
         if entries:
             # Versions >= 7 of the entries file are flat text.  The first line is
             # the version number. The next set of digits after 'dir' is the revision.
-            if re.match('(\d+)', entries):
-                rev_match = re.search('\d+\s+dir\s+(\d+)', entries)
+            if re.match(r'(\d+)', entries):
+                rev_match = re.search(r'\d+\s+dir\s+(\d+)', entries)
                 if rev_match:
                     rev = rev_match.groups()[0]
             # Older XML versions of the file specify revision as an attribute of
@@ -307,6 +307,6 @@ def ReloadSubMods(mod, exludelist=None):
         try:
             __import__(submod)  # Might not be imported in the first place because the module is just added
             if not exludelist or submod not in exludelist:
-                imp.reload(sys.modules[submod])
+                importlib.reload(sys.modules[submod])
         except:
             traceback.print_exc()
