@@ -289,7 +289,7 @@ class UnitManhack(BaseClass):
             """ Manhack is out of control! (dying) Just explode as soon as you touch anything! """
             info = CTakeDamageInfo(GetWorldEntity(), GetWorldEntity(), 25, DMG_CRUSH)
 
-            CorpseGib(info)
+            self.CorpseGib(info)
 
         def CreateSmokeTrail(self):
             """ Create smoke trail! """

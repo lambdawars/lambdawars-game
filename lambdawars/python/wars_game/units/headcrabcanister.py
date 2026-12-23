@@ -755,12 +755,12 @@ class UnitHeadcrabCanister(BaseClass):
             if self.skyboxcanistercount != 0:
                 self.skyboxcanistercount -= 1
                 if self.skyboxcanistercount <= 0:
-                    SetThink(None)
+                    self.SetThink(None)
                     return
 
             flRefireTime = random.uniform(self.minrefiretime, self.maxrefiretime) + self.ENV_HEADCRABCANISTER_TRAIL_TIME
-            SetThink(self.HeadcrabCanisterSkyboxRestartThink)
-            SetNextThink(gpGlobals.curtime + flRefireTime)
+            self.SetThink(self.HeadcrabCanisterSkyboxRestartThink)
+            self.SetNextThink(gpGlobals.curtime + flRefireTime)
 
         def HeadcrabCanisterSkyboxRestartThink(self):
             """ This will re-fire the headcrab cannister """
@@ -770,7 +770,7 @@ class UnitHeadcrabCanister(BaseClass):
 
             self.launched = False
 
-            self.InputFireCanister(data)
+            self.InputFireCanister()
 
         # Vars
         launched = False

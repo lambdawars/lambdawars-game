@@ -107,6 +107,8 @@ class UnitRollerMine(BaseClass):
         super().UnitThink()
 
         info = self.abilitiesbyname.get('rollermine_attackmode', None)
+        if not info:
+            return
         enemy = self.enemy
         if enemy and self.abilitycheckautocast.get(info.uid, False) and self.energy >= 50:
             threshold = self.ROLLERMINE_OPEN_THRESHOLD

@@ -8,6 +8,7 @@ from fields import input
 if isserver:
     from core.units import UnitCombatAirNavigator
     from core.units.intention import BaseAction
+    from utils import UTIL_Remove
     
 class UnitBaseHelicopterAnimState(UnitBaseAnimState):
     def SetActivityMap(self, *args, **kwargs): 

@@ -428,7 +428,7 @@ class UnitAntlion(BaseClass):
         self.UnBurrow()
         
     @input(inputname='Burrow')
-    def InputBurrow(inputdata):
+    def InputBurrow(self, inputdata):
         if not self.IsAlive():
             return
         self.Burrow()
