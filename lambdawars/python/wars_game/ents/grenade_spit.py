@@ -1,7 +1,5 @@
 from srcbase import *
 from vmath import *
-from core.dispatch import receiver
-from core.signals import postlevelshutdown
 from wars_game.attributes import AcidAttribute
 
 from sound import CSoundEnvelopeController
@@ -13,18 +11,10 @@ if isserver:
     from te import CEffectData, DispatchEffect
     from gameinterface import CPASAttenuationFilter
     from particles import PrecacheParticleSystem, DispatchParticleEffect
+    from core.ents.precache import precache_once
 else:
     from entities import DATA_UPDATE_CREATED
     from particles import ParticleAttachment_t
-
-if isserver:
-    spitprecached = False
-
-
-    @receiver(postlevelshutdown)
-    def ResetSpitPrecached(sender, **kwargs):
-        global spitprecached
-        spitprecached = False
 
 
 @entity('grenade_spit', networked=True)
@@ -178,13 +168,8 @@ class GrenadeSpit(BaseClass):
                 self.hissSound = controller.SoundCreate(filter, self.entindex(), "NPC_Antlion.PoisonBall")
                 controller.Play(self.hissSound, 1.0, 100)
 
+        @precache_once
         def Precache(self):
-            global spitprecached
-            if spitprecached:
-                return
-            spitprecached = True
-            # m_nSquidSpitSprite = PrecacheModel("sprites/greenglow1.vmt")# client side spittle.
-
             self.PrecacheModel("models/spitball_large.mdl")
             self.PrecacheModel("models/spitball_medium.mdl")
             self.PrecacheModel("models/spitball_small.mdl")
