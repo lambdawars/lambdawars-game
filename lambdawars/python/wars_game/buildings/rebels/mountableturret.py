@@ -129,8 +129,8 @@ class MountableTurretInfo(WarsDynMountTurretInfo):
         forward = Vector()
         AngleVectors(self.targetangle, forward)
         inst.SetControlPoint(3, targetpos + forward * 32.0)
-		
-        infoparticles = ['cone_of_fire']
+
+    infoparticles = ['cone_of_fire']
 		
     class AttackTurret(WarsDynMountTurretInfo.AttackTurret):
         damage = 20
