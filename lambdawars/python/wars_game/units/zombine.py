@@ -1,17 +1,12 @@
 from srcbase import *
-from vmath import Vector, QAngle, AngularImpulse, AngleVectors, vec3_angle, vec3_origin
-import random
+from vmath import Vector, QAngle, AngularImpulse, vec3_angle, vec3_origin
 from core.units import EventHandlerAnimation
 from .basezombie import BaseZombieInfo, UnitBaseZombie as BaseClass
-from unit_helper import UnitAnimConfig, LegAnimType_t, TranslateActivityMap
 from entities import entity, Activity
-from animation import EventList_RegisterPrivateEvent
 if isserver:
     from unit_helper import BaseAnimEventHandler, EmitSoundAnimEventHandler
     from wars_game.ents.grenade_frag import GrenadeFrag
     from animation import Animevent
-    
-ZOMBIE_MELEE1_RANGE = 100.0
 
 @entity('unit_zombine', networked=True)
 class UnitZombine(BaseClass):   
@@ -37,16 +32,6 @@ class UnitZombine(BaseClass):
             self.PrecacheScriptSound( "ATV_engine_null" )
             self.PrecacheScriptSound( "Zombine.Charge" )
             self.PrecacheScriptSound( "Zombie.Attack" )
-            
-        def Spawn(self):
-            super().Spawn()
-            
-            self.SetBloodColor(BLOOD_COLOR_ZOMBIE)
-            
-            UnitZombine.g_flZombineGrenadeTimes = gpGlobals.curtime
-            self.grenadepulltime = gpGlobals.curtime
-            
-            self.grenadecount = self.ZOMBINE_MAX_GRENADES
             
         def Event_Killed(self, info):
             super().Event_Killed(info)
@@ -94,8 +79,6 @@ class UnitZombine(BaseClass):
                 
                 self.EmitSound( "Zombine.ReadyGrenade" )
 
-            self.grenadecount -= 1
-
     # Events
     events = dict(BaseClass.events)
     events.update( {
@@ -131,9 +114,6 @@ class UnitZombine(BaseClass):
         })
 
     grenade = None
-    
-    g_flZombineGrenadeTimes = 0
-    ZOMBINE_MAX_GRENADES = 1
 
 class ZombineInfo(BaseZombieInfo):
     name = 'unit_zombine'

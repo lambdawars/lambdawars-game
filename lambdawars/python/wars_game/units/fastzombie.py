@@ -1,9 +1,8 @@
 from srcbase import *
 from vmath import Vector, QAngle, AngleVectors
 from .basezombie import BaseZombieInfo, UnitBaseZombie as BaseClass
-from entities import entity, Activity
+from entities import entity
 from gameinterface import ConVarRef
-import random
 import math
 
 if isserver:
@@ -40,7 +39,6 @@ class UnitFastZombie(BaseClass):
             self.PrecacheScriptSound( "NPC_FastZombie.FootstepLeft" )
             self.PrecacheScriptSound( "NPC_FastZombie.AttackHit" )
             self.PrecacheScriptSound( "NPC_FastZombie.AttackMiss" )
-            self.PrecacheScriptSound( "NPC_FastZombie.LeapAttack" )
             self.PrecacheScriptSound( "NPC_FastZombie.Attack" )
             self.PrecacheScriptSound( "NPC_FastZombie.Idle" )
             self.PrecacheScriptSound( "NPC_FastZombie.AlertFar" )
@@ -57,19 +55,6 @@ class UnitFastZombie(BaseClass):
 
             self.PrecacheScriptSound( "NPC_FastZombie.Moan1" )
             
-    def Spawn(self):
-        super().Spawn()
-        
-        self.SetBloodColor(BLOOD_COLOR_ZOMBIE)
-            
-    '''def SetZombieModel(self):
-        if self.istorso:
-            self.SetModel("models/zombie/fast_torso.mdl")
-        else:
-            self.SetModel("models/zombie/fast.mdl")
-
-        self.SetBodygroup(self.ZOMBIE_BODYGROUP_HEADCRAB, not self.isheadless)'''
-        
     def AttackHitSound(self):
         """ Play a random attack hit sound """
         self.EmitSound( "NPC_FastZombie.AttackHit" )
@@ -103,7 +88,6 @@ class UnitFastZombie(BaseClass):
 
         forward = Vector()
         AngleVectors(self.GetLocalAngles(), forward)
-        #qaPunch = QAngle(15, random.randint(-5,5), random.randint(-5,5))
         qaPunch = QAngle(-3, 5, -3)
         
         attackinfo = self.unitinfo.AttackRange
@@ -115,19 +99,9 @@ class UnitFastZombie(BaseClass):
         self.SetTouch(self.LeapAttackTouch)
         return super().StartRangeAttack(enemy)
         
-    def BeginAttackJump(self):
-        # Set this to true. A little bit later if we fail to pathfind, we check
-        #this value to see if we just jumped. If so, we assume we've jumped 
-        # to someplace that's not pathing friendly, and so must jump again to get out.
-        self.justjumped = True
-
-        self.jumpstartaltitude = self.GetLocalOrigin().z
-
     CLAMP = 1200.0
     def LeapAttack(self, event=None):
         self.SetGroundEntity(None)
-
-        self.BeginAttackJump()
 
         self.LeapAttackSound()
 
@@ -194,13 +168,6 @@ class UnitFastZombie(BaseClass):
 
         return False
         
-    def BecomeTorso(self, vecTorsoForce, vecLegsForce):
-        # TODO: Remove range attack
-
-        self.ReleaseHeadcrab(self.EyePosition(), vecLegsForce * 0.5, True, True, True)
-
-        super(UnitFastZombie, self).BecomeTorso(vecTorsoForce, vecLegsForce)
-        
     if isserver:
         # Anim events
         aetable = {
@@ -220,9 +187,6 @@ class UnitFastZombie(BaseClass):
     
     headcrabclassname = 'unit_headcrab_fast'
     headcrabmodel = 'models/headcrab.mdl'
-    
-    istorso = False
-    isheadless = False
         
 class FastZombieInfo(BaseZombieInfo):
     name = 'unit_fastzombie'

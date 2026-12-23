@@ -1,15 +1,12 @@
 from srcbase import *
-from vmath import Vector, QAngle, AngleVectors, vec3_angle
+from vmath import Vector, QAngle, AngleVectors
 import random
 from .basezombie import BaseZombieInfo, UnitBaseZombie as BaseClass
-from unit_helper import UnitAnimConfig, LegAnimType_t, TranslateActivityMap
 from entities import entity, Activity
-from animation import EventList_RegisterPrivateEvent
 
 from core.units import CreateUnitNoSpawn
     
 if isserver:
-    from utils import UTIL_Remove
     from unit_helper import EmitSoundAnimEventHandler
     
 @entity('unit_poisonzombie', networked=True)
@@ -36,11 +33,6 @@ class UnitPoisonZombie(BaseClass):
             
         def Spawn(self):
             super().Spawn()
-            
-            self.SetBloodColor(BLOOD_COLOR_ZOMBIE)
-            
-            self.istorso = False
-            self.isheadless = False
             
             # Enable crabs
             self.crabs = [False] * self.MAX_CRABS
@@ -101,12 +93,6 @@ class UnitPoisonZombie(BaseClass):
 
         pCrab = CreateUnitNoSpawn(self.headcrabclassname, self.GetOwnerNumber())
         pCrab.SetAbsOrigin(self.EyePosition())
-        pCrab.SetOwnerEntity(self)
-        #pCrab.AddSpawnFlags(SF_NPC_FALL_TO_GROUND)
-        
-        # Fade if our parent is supposed to
-        #if self.HasSpawnFlags(SF_NPC_FADE_CORPSE):
-        #    pCrab.AddSpawnFlags(SF_NPC_FADE_CORPSE)
 
         # make me the crab's owner to avoid collision issues
         pCrab.SetOwnerEntity(self)
@@ -118,8 +104,6 @@ class UnitPoisonZombie(BaseClass):
         pCrab.SetNextThink( gpGlobals.curtime )
         pCrab.PhysicsSimulate()
 
-        #pCrab.GetMotor().SetIdealYaw( GetAbsAngles().y )
-
         if self.IsOnFire():
             pCrab.Ignite(100.0)
 
@@ -127,11 +111,6 @@ class UnitPoisonZombie(BaseClass):
         if pEnemy:
             vecEnemyEyePos = pEnemy.EyePosition()
             pCrab.ThrowAt(vecEnemyEyePos)
-
-        #if self.crabcount == 0:
-        #    CapabilitiesRemove( bits_CAP_INNATE_RANGE_ATTACK1 | bits_CAP_INNATE_RANGE_ATTACK2 )
-
-        self.nextcrabthrowtime = gpGlobals.curtime + random.randint(self.ZOMBIE_THROW_MIN_DELAY, self.ZOMBIE_THROW_MAX_DELAY)
         
     #-----------------------------------------------------------------------------
     # Purpose: Turns the given crab on or off.
@@ -145,18 +124,6 @@ class UnitPoisonZombie(BaseClass):
 
             self.crabs[nCrab] = bEnable
             self.SetBodygroup(self.ZOMBIE_BODYGROUP_NEST_BASE + nCrab, bEnable)
-
-    #-----------------------------------------------------------------------------
-    # Purpose: Returns the index of a randomly chosen crab to throw.
-    #-----------------------------------------------------------------------------
-    def RandomThrowCrab(self):
-        # FIXME: this could take a long time, theoretically
-        nCrab = -1
-        while nCrab == -1:
-            nTest = random.randint(0, 2)
-            if self.crabs[nTest]:
-                nCrab = nTest
-        return nCrab
 
     #-----------------------------------------------------------------------------
     # Purpose: The nest is dead! Evacuate the nest!
@@ -187,10 +154,6 @@ class UnitPoisonZombie(BaseClass):
                 pCrab.SetOwnerEntity(self)
                 pCrab.Spawn()
 
-                if not self.HeadcrabFits(pCrab):
-                    UTIL_Remove(pCrab)
-                    continue
-                
                 flVelocityScale = 2.0
                 if bExplosion and (flDamage > 10):
                     flVelocityScale = 0.1 * flDamage
@@ -230,23 +193,12 @@ class UnitPoisonZombie(BaseClass):
                 
     crabcount = 0
     throwcrab = 0
-    nextcrabthrowtime = 0.0
     headcrabclassname = 'unit_headcrab_poison'
     headcrabmodel = 'models/headcrabblack.mdl'
         
     ZOMBIE_BODYGROUP_NEST_BASE = 2 # First nest crab, +2 more
     ZOMBIE_BODYGROUP_THROW = 5 # The crab in our hand for throwing
 
-    ZOMBIE_ENEMY_BREATHE_DIST = 300 # How close we must be to our enemy before we start breathing hard.
-    
-    # Controls how soon he throws the first headcrab after seeing his enemy (also when the first headcrab leaps off)
-    ZOMBIE_THROW_FIRST_MIN_DELAY = 1 # min seconds before first crab throw
-    ZOMBIE_THROW_FIRST_MAX_DELAY = 2 # max seconds before first crab throw
-
-    # Controls how often he throws headcrabs (also how often headcrabs leap off)
-    ZOMBIE_THROW_MIN_DELAY = 4 # min seconds between crab throws
-    ZOMBIE_THROW_MAX_DELAY = 10 # max seconds between crab throws
-    
     MAX_CRABS = 3
     
 @entity('unit_poisonzombieboss')
