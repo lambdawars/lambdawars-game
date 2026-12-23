@@ -13,6 +13,7 @@ if isserver:
 else:
     from entities import DataUpdateType_t, C_BaseTrigger as BaseClassShield
     from te import FXCube
+    from playermgr import GetOwnerTeamColor
 
 # Shield
 @entity('comb_shield', networked=True)
@@ -147,15 +148,36 @@ class CombineShield(BaseClassShield):
         gen2 = None
         overloaddelay = 5.0
     else:
+        def _CreateShieldMesh(self, c):
+            if self.mesh:
+                self.mesh.Destroy()
+                self.mesh = None
+            mins = self.WorldAlignMins()
+            maxs = self.WorldAlignMaxs()
+            mins.y = -2.0
+            maxs.y = 2.0
+            r, g, b = c.r() / 255.0, c.g() / 255.0, c.b() / 255.0
+            m = max(r, g, b)
+            if m > 0.0:
+                color = Vector(r / m, g / m, b / m)
+            else:
+                color = Vector(1.0, 1.0, 1.0)
+            self.mesh = FXCube("effects/combineshield/comshieldwall_teamcolor", color, mins, maxs, self.GetAbsOrigin(), self.GetAbsAngles())
+            self._lastcolor = (c.r(), c.g(), c.b())
+
+        def ClientThink(self):
+            c = GetOwnerTeamColor(self.GetOwnerNumber())
+            rgb = (c.r(), c.g(), c.b())
+            if rgb != self._lastcolor:
+                self._CreateShieldMesh(c)
+            self.SetNextClientThink(gpGlobals.curtime + 0.25)
+
         def OnDataChanged(self, type):
             super().OnDataChanged(type)
             
             if type == DataUpdateType_t.DATA_UPDATE_CREATED:
-                mins = self.WorldAlignMins()
-                maxs = self.WorldAlignMaxs()
-                mins.y = -2.0
-                maxs.y = 2.0
-                self.mesh = FXCube("effects/combineshield/comshieldwall4", Vector(1.0, 1.0, 1.0), mins, maxs, self.GetAbsOrigin(), self.GetAbsAngles())
+                self._CreateShieldMesh(GetOwnerTeamColor(self.GetOwnerNumber()))
+                self.SetNextClientThink(gpGlobals.curtime + 0.25)
             
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
@@ -164,6 +186,7 @@ class CombineShield(BaseClassShield):
                 self.mesh = None
             
         mesh = None
+        _lastcolor = None
     
     pushfrequency = FloatField(value=0.10)
     drainperentity = IntegerField(value=15)
