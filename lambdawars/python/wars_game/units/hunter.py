@@ -21,6 +21,7 @@ if isserver:
     from te import CEffectData, DispatchEffect
     from gameinterface import ConVar, PrecacheMaterial
     from unit_helper import BaseAnimEventHandler, EmitSoundAnimEventHandler
+    from core.ents.precache import precache_once
 
 if isserver:
     hunter_cheap_explosions = ConVar("hunter_cheap_explosions", "1")
@@ -95,6 +96,7 @@ if isserver:
                 DispatchParticleEffect("hunter_flechette_trail", PATTACH_ABSORIGIN_FOLLOW, self)
             return True
 
+        @precache_once
         def Precache(self):
             super().Precache()
 

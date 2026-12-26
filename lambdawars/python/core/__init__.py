@@ -141,6 +141,7 @@ RegisterGamePackage(
         '#strategicai',
 
         # Entities
+        '#ents.precache',
         '#ents.unitmaker',
         'ents.triggers',
         'ents.homingprojectile',
