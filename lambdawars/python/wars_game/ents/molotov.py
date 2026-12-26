@@ -54,6 +54,7 @@ class Molotov(BaseClass):
 
     def Detonate(self):
         self.SetTouch(None)
+        self.Extinguish()
         self.is_burning_on_ground = True
         if gpGlobals.curtime - self.__last_molotov_ignite_sound > 1.5:
             self.EmitSound('molotov.ignite')
