@@ -48,6 +48,10 @@ class BurningEffectInfo(StatusEffectInfo):
         return True
     
     def Update(self, thinkfreq):
+        if self.dietime < gpGlobals.curtime:
+            self.Remove()
+            return
+
         if not self.entflame:
             self.entflame = CEntityFlame.Create(self.owner, self.after_burn_duration)
             self.entflame.SetOwnerNumber(self.owner_number)
@@ -59,9 +63,6 @@ class BurningEffectInfo(StatusEffectInfo):
         else:
             # Just update lifetime
             self.entflame.SetLifetime(self.after_burn_duration)
-        
-        if self.dietime < gpGlobals.curtime:
-            self.Remove()
 
 
 class BurningMolotovEffectInfo(BurningEffectInfo):
@@ -72,6 +73,10 @@ class BurningMolotovEffectInfo(BurningEffectInfo):
     flame_radius_damage_per_second = 12.0
     after_burn_duration = 0.1
     limit_of_duration = 4
+
+    def TryAdd(self, *args, **kwargs):
+        self.dietime = max(self.dietime, gpGlobals.curtime + kwargs.get('dietime', 0.25))
+        return True
 
 
 class StunnedEffectInfo(TimedEffectInfo):
