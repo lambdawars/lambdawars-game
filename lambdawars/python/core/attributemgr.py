@@ -212,10 +212,16 @@ if isserver:
                 continue
             done.append(name)
             
+            value = field.Get(obj, allowdefault=True)
+            if isinstance(value, property):
+                continue
+
             try:
-                fnsetter(False, unitname, field.name, field.Get(obj, allowdefault=True), filter=sendfilter)
+                fnsetter(False, unitname, field.name, value, filter=sendfilter)
+            except ValueError:
+                # Probably an unsupported value type for usermessage serialization
+                continue
             except:
-                # Probably an unsupported value:
                 traceback.print_exc()
 
         if obj in stopbasecls:
