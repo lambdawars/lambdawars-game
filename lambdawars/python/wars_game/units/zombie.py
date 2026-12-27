@@ -1,14 +1,9 @@
 from srcbase import *
-from vmath import Vector, QAngle, AngleVectors
-import random
 from .basezombie import BaseZombieInfo, UnitBaseZombie as BaseClass
-from unit_helper import UnitAnimConfig, LegAnimType_t, TranslateActivityMap
+from unit_helper import UnitAnimConfig, LegAnimType_t
 from entities import entity, Activity
-from animation import EventList_RegisterPrivateEvent
 if isserver:
-    from unit_helper import BaseAnimEventHandler, EmitSoundAnimEventHandler
-    
-ZOMBIE_MELEE1_RANGE = 100.0
+    from unit_helper import EmitSoundAnimEventHandler
 
 @entity('unit_zombie', networked=True)
 class UnitZombie(BaseClass):    
@@ -17,12 +12,10 @@ class UnitZombie(BaseClass):
         def Precache(self):
             super().Precache() 
             
-            #self.PrecacheModel( "models/zombie/classic.mdl" )
             self.PrecacheModel( "models/zombie/classic_torso.mdl" )
             self.PrecacheModel( "models/zombie/classic_legs.mdl" )
 
             self.PrecacheScriptSound( "Zombie.FootstepRight" )
-            self.PrecacheScriptSound( "Zombie.FootstepLeft" )
             self.PrecacheScriptSound( "Zombie.FootstepLeft" )
             self.PrecacheScriptSound( "Zombie.ScuffRight" )
             self.PrecacheScriptSound( "Zombie.ScuffLeft" )
@@ -38,11 +31,6 @@ class UnitZombie(BaseClass):
             self.PrecacheScriptSound( "NPC_BaseZombie.Moan2" )
             self.PrecacheScriptSound( "NPC_BaseZombie.Moan3" )
             self.PrecacheScriptSound( "NPC_BaseZombie.Moan4" )
-            
-        def Spawn(self):
-            super().Spawn()
-            
-            self.SetBloodColor(BLOOD_COLOR_ZOMBIE)
             
     def AttackHitSound(self):
         """ Play a random attack hit sound """
@@ -65,8 +53,8 @@ class UnitZombie(BaseClass):
             'AE_ZOMBIE_STARTSWAT': EmitSoundAnimEventHandler('Zombie.Attack'),
             'AE_ZOMBIE_STEP_LEFT': EmitSoundAnimEventHandler('Zombie.FootstepLeft'),
             'AE_ZOMBIE_STEP_RIGHT': EmitSoundAnimEventHandler('Zombie.FootstepRight'),
-            'AE_ZOMBIE_SCUFF_LEFT': EmitSoundAnimEventHandler('Zombie.ScuffRight'),#BaseAnimEventHandler(),
-            'AE_ZOMBIE_SCUFF_RIGHT': EmitSoundAnimEventHandler('Zombie.ScuffLeft'),#BaseAnimEventHandler(),
+            'AE_ZOMBIE_SCUFF_LEFT': EmitSoundAnimEventHandler('Zombie.ScuffRight'),
+            'AE_ZOMBIE_SCUFF_RIGHT': EmitSoundAnimEventHandler('Zombie.ScuffLeft'),
             'AE_ZOMBIE_ATTACK_SCREAM': EmitSoundAnimEventHandler('Zombie.Attack'),
             'AE_ZOMBIE_GET_UP': None,
             'AE_ZOMBIE_POUND': None,

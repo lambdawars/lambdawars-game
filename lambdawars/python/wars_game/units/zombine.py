@@ -1,17 +1,12 @@
 from srcbase import *
-from vmath import Vector, QAngle, AngularImpulse, AngleVectors, vec3_angle, vec3_origin
-import random
+from vmath import Vector, QAngle, AngularImpulse, vec3_angle, vec3_origin
 from core.units import EventHandlerAnimation
 from .basezombie import BaseZombieInfo, UnitBaseZombie as BaseClass
-from unit_helper import UnitAnimConfig, LegAnimType_t, TranslateActivityMap
 from entities import entity, Activity
-from animation import EventList_RegisterPrivateEvent
 if isserver:
     from unit_helper import BaseAnimEventHandler, EmitSoundAnimEventHandler
     from wars_game.ents.grenade_frag import GrenadeFrag
     from animation import Animevent
-    
-ZOMBIE_MELEE1_RANGE = 100.0
 
 @entity('unit_zombine', networked=True)
 class UnitZombine(BaseClass):   
@@ -40,8 +35,6 @@ class UnitZombine(BaseClass):
             
         def Spawn(self):
             super().Spawn()
-            
-            self.SetBloodColor(BLOOD_COLOR_ZOMBIE)
             
             UnitZombine.g_flZombineGrenadeTimes = gpGlobals.curtime
             self.grenadepulltime = gpGlobals.curtime

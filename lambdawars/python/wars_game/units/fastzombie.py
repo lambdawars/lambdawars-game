@@ -1,9 +1,8 @@
 from srcbase import *
 from vmath import Vector, QAngle, AngleVectors
 from .basezombie import BaseZombieInfo, UnitBaseZombie as BaseClass
-from entities import entity, Activity
+from entities import entity
 from gameinterface import ConVarRef
-import random
 import math
 
 if isserver:
@@ -40,7 +39,6 @@ class UnitFastZombie(BaseClass):
             self.PrecacheScriptSound( "NPC_FastZombie.FootstepLeft" )
             self.PrecacheScriptSound( "NPC_FastZombie.AttackHit" )
             self.PrecacheScriptSound( "NPC_FastZombie.AttackMiss" )
-            self.PrecacheScriptSound( "NPC_FastZombie.LeapAttack" )
             self.PrecacheScriptSound( "NPC_FastZombie.Attack" )
             self.PrecacheScriptSound( "NPC_FastZombie.Idle" )
             self.PrecacheScriptSound( "NPC_FastZombie.AlertFar" )
@@ -56,11 +54,6 @@ class UnitFastZombie(BaseClass):
             self.PrecacheScriptSound( "NPC_FastZombie.Gurgle" )
 
             self.PrecacheScriptSound( "NPC_FastZombie.Moan1" )
-            
-    def Spawn(self):
-        super().Spawn()
-        
-        self.SetBloodColor(BLOOD_COLOR_ZOMBIE)
             
     '''def SetZombieModel(self):
         if self.istorso:
@@ -103,7 +96,6 @@ class UnitFastZombie(BaseClass):
 
         forward = Vector()
         AngleVectors(self.GetLocalAngles(), forward)
-        #qaPunch = QAngle(15, random.randint(-5,5), random.randint(-5,5))
         qaPunch = QAngle(-3, 5, -3)
         
         attackinfo = self.unitinfo.AttackRange
