@@ -9,6 +9,11 @@ class UnitCombMountableTurret(UnitDynMountableTurret):
         super(UnitCombMountableTurret, self).__init__()
         
         self.SetEnterOffset(Vector(-64, 0, 0))
+
+    def OnNewModel(self):
+        super().OnNewModel()
+
+        self.SetCollisionBounds(Vector(-9.1, -32.6, -32.3), Vector(9.3, 32.6, 20.3))
         
     def GetTracerType(self): return "AR2Tracer"
 
