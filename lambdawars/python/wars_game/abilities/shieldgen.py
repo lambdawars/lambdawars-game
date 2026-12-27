@@ -18,18 +18,16 @@ class AbilityGenConnectInfo(AbilityTarget):
             if not gen or not gen.IsUnit() or gen.unitinfo != self.unit.unitinfo or gen == self.unit:
                 self.Cancel(cancelmsg='#Ability_InvalidTarget')
                 return
-            if gen.powered_1:
-                if not gen.powered:
-                    self.Cancel(cancelmsg='#Ability_InvalidTarget')
-                    return
-            if self.unit.powered_1:
-                if not self.unit.powered:
-                    self.Cancel(cancelmsg='#Ability_InvalidTarget')
-                    return
-            if not gen.constructionstate is gen.BS_CONSTRUCTED:
+            if gen.powered_1 and not gen.powered:
                 self.Cancel(cancelmsg='#Ability_InvalidTarget')
                 return
-            if not self.unit.constructionstate is self.unit.BS_CONSTRUCTED:
+            if self.unit.powered_1 and not self.unit.powered:
+                self.Cancel(cancelmsg='#Ability_InvalidTarget')
+                return
+            if gen.constructionstate != gen.BS_CONSTRUCTED:
+                self.Cancel(cancelmsg='#Ability_InvalidTarget')
+                return
+            if self.unit.constructionstate != self.unit.BS_CONSTRUCTED:
                 self.Cancel(cancelmsg='#Ability_InvalidTarget')
                 return
                 
@@ -43,6 +41,9 @@ class AbilityGenConnectInfo(AbilityTarget):
             if self.unit.GetLink(gen):
                 self.unit.DestroyLink(self.unit.GetLink(gen))
             else:
+                if not self.unit.CanLink() or not gen.CanLink():
+                    self.Cancel(cancelmsg='#Ability_NotEnoughEnergy')
+                    return
                 self.unit.CreateLink(gen)
 
 

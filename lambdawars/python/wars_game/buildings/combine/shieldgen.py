@@ -1,47 +1,18 @@
-import random
+from srcbase import SOLID_OBB, DMG_SHOCK
+from vmath import VectorNormalize, VectorAngles, AngleVectors, QAngle, Vector, VectorYawRotate, DotProduct
 
-from srcbase import SOLID_OBB, FSOLID_NOT_SOLID, DMG_SHOCK, Color
-from vmath import (VectorNormalize, VectorAngles, AngleVectors, QAngle, Vector, VectorYawRotate, DotProduct, 
-                  matrix3x4_t, AngleMatrix, TransformAABB)
-            
 from core.buildings import WarsBuildingInfo, UnitBaseBuilding as BaseClass
 from .basepowered import PoweredBuildingInfo, BasePoweredBuilding
 from core.abilities import AbilityUpgrade
-from fields import GenericField, IntegerField, FloatField
-from entities import entity, SF_TRIGGER_ALLOW_NPCS, D_HT
+from fields import IntegerField, FloatField
+from entities import entity, SF_TRIGGER_ALLOW_NPCS
 from playermgr import ListAlliesOfOwnerNumber, relationships
 if isserver:
     from entities import gEntList, CTriggerMultiple as BaseClassShield, CreateEntityByName, DispatchSpawn, CTakeDamageInfo, DoSpark, SpawnBlood, D_LI, FL_EDICT_ALWAYS, FClassnameIs
-    from particles import PrecacheParticleSystem, DispatchParticleEffect, ParticleAttachment_t
     from utils import UTIL_SetSize, UTIL_Remove
-    from core.units import UnitCombatSense
 else:
-    from vgui import surface, scheme
-    from vgui.entitybar import UnitBarScreen
-    from entities import DataUpdateType_t, CLIENT_THINK_ALWAYS, C_BaseTrigger as BaseClassShield
-    from particles import ParticleAttachment_t
+    from entities import DataUpdateType_t, C_BaseTrigger as BaseClassShield
     from te import FXCube
-    from utils import GetVectorInScreenSpace
-    
-FORCEFIELD_PARTICLEEFFECT = 'st_elmos_fire'
-
-if isclient:
-    class UnitEnergyBarScreen(UnitBarScreen):
-        """ Draws the unit health bar. """
-        def __init__(self, unit):
-            super(UnitEnergyBarScreen, self).__init__(unit,
-                Color(0, 0, 255, 200), Color(40, 40, 40, 250), Color(150, 150, 150, 200), 
-                offsety=4.0)
-            
-        def Draw(self):
-            panel = self.GetPanel()
-            if self.unit.shield:
-                shield = self.unit.shield
-                panel.weight = shield.energy/shield.energymax
-            else:
-                panel.weight = 0.0
-                    
-            super(UnitEnergyBarScreen, self).Draw()
 
 # Shield
 @entity('comb_shield', networked=True)
@@ -49,34 +20,31 @@ class CombineShield(BaseClassShield):
     if isserver:
         def Spawn(self):
             self.AddSpawnFlags( SF_TRIGGER_ALLOW_NPCS )
-            
             self.Precache()
-            
             self.touchinglist = []
             
             super().Spawn()
             
             self.SetSolid(SOLID_OBB)
-
             self.SetThink(self.ForceThink, gpGlobals.curtime, 'ForceThink')
             
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
             
-            self.gen1.RemoveLink(self)
-            self.gen2.RemoveLink(self)
+            if self.gen1:
+                self.gen1.RemoveLink(self)
+            if self.gen2:
+                self.gen2.RemoveLink(self)
         
         def UpdateTransmitState(self):
             return self.SetTransmitState( FL_EDICT_ALWAYS )
         
         # TODO: Should put this in the unit ai. The movement code will try to zero out the velocity.
         def StartTouch(self, entity):
-            #super().StartTouch(entity)
             dir = Vector()
             AngleVectors(self.GetAbsAngles(), dir)
             VectorYawRotate(dir, 90.0, dir)
-            entities = ["grenade_frag", "grenade_smoke", "grenade_stun", "grenade_energy", "grenade_energy", 'prop_combine_ball', 'wars_barrel']
-            coef = 1.0
+            entities = ("grenade_frag", "grenade_smoke", "grenade_stun", "grenade_energy", 'prop_combine_ball', 'wars_barrel')
             for entity1 in entities: 
                 if FClassnameIs(entity, entity1): 
                     if relationships[(self.GetOwnerNumber(), entity.GetOwnerNumber())] != D_LI: 
@@ -87,8 +55,8 @@ class CombineShield(BaseClassShield):
                         if dot < 0.0:
                             VectorYawRotate(dir, 180.0, dir)
                 
-                        self.touchinglist.append( (entity, dir) )
-                        self.PushEntityImpulse(entity, dir * coef)
+                        self.touchinglist.append( (entity.GetHandle(), dir) )
+                        self.PushEntityImpulse(entity, dir)
                     return
 
             if not entity.IsUnit() or entity.isbuilding or entity.IRelationType(self) == D_LI: 
@@ -105,7 +73,7 @@ class CombineShield(BaseClassShield):
             if dot < 0.0:
                 VectorYawRotate(dir, 180.0, dir)
             
-            self.touchinglist.append( (entity, dir) )
+            self.touchinglist.append( (entity.GetHandle(), dir) )
             self.PushEntity(entity, dir)
             
         def EndTouch(self, entity):
@@ -118,9 +86,6 @@ class CombineShield(BaseClassShield):
             if hasattr(entity, 'DispatchEvent'):
                 entity.DispatchEvent('OnForceField', self)
             speed = 750
-            #damage = 6.0
-            #info = CTakeDamageInfo(self, self.gen1, damage, DMG_SHOCK) 
-            #entity.TakeDamage(info)
             if FClassnameIs(entity, "grenade_energy"): 
                 dir *= 0.25
             elif FClassnameIs(entity, "prop_combine_ball"): 
@@ -130,7 +95,6 @@ class CombineShield(BaseClassShield):
                
             entity.ApplyAbsVelocityImpulse(dir * speed + Vector(1, 1, 0.0)) 
             
-            #SpawnBlood(entity.GetAbsOrigin(), Vector(0,0,1), entity.BloodColor(), damage)
             dir = Vector()
             dir.Random(-1.0, 1.0)
             DoSpark(entity, entity.GetAbsOrigin(), 100, 100, True, dir)
@@ -152,22 +116,36 @@ class CombineShield(BaseClassShield):
             dir.Random(-1.0, 1.0)
             DoSpark(entity, entity.GetAbsOrigin(), 100, 100, True, dir)
             
-            self.energy -= self.drainperentity*self.pushfrequency
+            drain = self.drainperentity * self.pushfrequency
+            if self.gen1:
+                self.gen1.DrainEnergy(drain)
+            if self.gen2:
+                self.gen2.DrainEnergy(drain)
 
         def ForceThink(self):
-            self.energy = min(self.energymax, self.energy + self.pushfrequency*self.energypersecond)
-            for i in self.touchinglist:
-                self.PushEntity(i[0], i[1])
-            if self.energy < 0:
+            self.touchinglist = [i for i in self.touchinglist if i[0]]
+            for i in list(self.touchinglist):
+                ent = i[0].Get()
+                if ent:
+                    self.PushEntity(ent, i[1])
+            if not self.gen1 or not self.gen2 or self.gen1.energy <= 0 or self.gen2.energy <= 0:
                 self.OutOfEnergy()
+                return
             self.SetNextThink(gpGlobals.curtime + self.pushfrequency, 'ForceThink')
             
         def OutOfEnergy(self):
-            self.gen1.AddDelayedLink(self.gen2, 5.0)
+            if self.gen1 and self.gen2:
+                overloadtime = gpGlobals.curtime + self.overloaddelay
+                if self.gen1.energy <= 0:
+                    self.gen1.overloadendtime = overloadtime
+                if self.gen2.energy <= 0:
+                    self.gen2.overloadendtime = overloadtime
+                self.gen1.AddDelayedLink(self.gen2, self.overloaddelay)
             self.Remove()
             
         gen1 = None
         gen2 = None
+        overloaddelay = 5.0
     else:
         def OnDataChanged(self, type):
             super().OnDataChanged(type)
@@ -180,7 +158,7 @@ class CombineShield(BaseClassShield):
                 self.mesh = FXCube("effects/combineshield/comshieldwall4", Vector(1.0, 1.0, 1.0), mins, maxs, self.GetAbsOrigin(), self.GetAbsAngles())
             
         def UpdateOnRemove(self):
-            super().Spawn()
+            super().UpdateOnRemove()
             if self.mesh:
                 self.mesh.Destroy()
                 self.mesh = None
@@ -188,9 +166,6 @@ class CombineShield(BaseClassShield):
         mesh = None
     
     pushfrequency = FloatField(value=0.10)
-    energymax = IntegerField(value=100, networked=True)
-    energy = IntegerField(value=energymax.default, networked=True)
-    energypersecond = IntegerField(value=1)
     drainperentity = IntegerField(value=15)
                     
 # Forcefield Generator. Between nearby generators a forcefield is created.
@@ -205,9 +180,8 @@ class CombineShieldGenerator(BaseClass):
         self.delayedlinks = []
 
     def RemoveLink(self, link):
-        if link == self.shield:
-            self.shield = None
-        self.links.remove(link)
+        if link in self.links:
+            self.links.remove(link)
         
     if isserver:
         def UpdateOnRemove(self):
@@ -218,11 +192,22 @@ class CombineShieldGenerator(BaseClass):
         def Precache(self):
             super().Precache()
             self.PrecacheScriptSound('DoSpark')
-            #PrecacheParticleSystem(FORCEFIELD_PARTICLEEFFECT)
             
         def OnConstructed(self):
             super().OnConstructed()
             self.LinkToNearest()
+
+        def DrainEnergy(self, amount):
+            self.energyregenim -= amount
+            if self.energyregenim <= -1.0:
+                sub = int(-self.energyregenim)
+                self.energyregenim += sub
+                self.energy = max(0, self.energy - sub)
+                if self.energy == 0:
+                    self.energyregenim = 0.0
+
+        def CanLink(self):
+            return self.energy > 0 and gpGlobals.curtime >= self.overloadendtime
 
         def LinkToNearest(self):
             # Find nearest forcefield generator
@@ -243,7 +228,11 @@ class CombineShieldGenerator(BaseClass):
                 gen = gEntList.FindEntityByClassnameWithin(gen, self.link_target, self.GetAbsOrigin(), self.maxgenrange)
                 
             if bestgen and not self.GetLink(bestgen):
-                self.CreateLink(bestgen)
+                if self.CanLink() and bestgen.CanLink():
+                    self.CreateLink(bestgen)
+                else:
+                    delay = max(2.0, self.overloadendtime - gpGlobals.curtime, bestgen.overloadendtime - gpGlobals.curtime) + 0.1
+                    self.AddDelayedLink(bestgen.GetHandle(), delay)
                 
         def GetLink(self, othergen):
             for link in self.links:
@@ -254,15 +243,15 @@ class CombineShieldGenerator(BaseClass):
         def CreateLink(self, othergen):
             if othergen == self:
                 return
-            if othergen.powered_1:
-                if not othergen.powered:
-                    return
-            if self.powered_1:
-                if not self.powered:
-                    return
-            if not othergen.constructionstate is othergen.BS_CONSTRUCTED:
+            if othergen.powered_1 and not othergen.powered:
                 return
-            if not self.constructionstate is self.BS_CONSTRUCTED:
+            if self.powered_1 and not self.powered:
+                return
+            if othergen.constructionstate != othergen.BS_CONSTRUCTED:
+                return
+            if self.constructionstate != self.BS_CONSTRUCTED:
+                return
+            if not self.CanLink() or not othergen.CanLink():
                 return
             owner = self.GetOwnerNumber()        
             unitowner = othergen.GetOwnerNumber()
@@ -291,11 +280,11 @@ class CombineShieldGenerator(BaseClass):
             link.Activate()
             UTIL_SetSize(link, mins, maxs)
             link.SetAbsAngles(angle)
-            link.Enable()
             
             link.AddFOWFlags(self.GetFOWFlags())
             link.gen1 = self.GetHandle()
-            link.gen2 = othergen
+            link.gen2 = othergen.GetHandle()
+            link.Enable()
             
             self.LinkToShield(link)
 
@@ -303,19 +292,21 @@ class CombineShieldGenerator(BaseClass):
             
         def LinkToShield(self, shield):
             self.links.append(shield)
-            self.shield = shield
             
         def DestroyLink(self, link):
             UTIL_Remove(link)
             
         def DestroyAllLinks(self):
+            self.delayedlinks = []
+            self.SetThink(None, 0, 'DelayedLinkThink')
             links = self.links[:]
             for link in links:
                 self.DestroyLink(link)
         
         def AddDelayedLink(self, othergen, delay):
+            self.delayedlinks = [dl for dl in self.delayedlinks if dl[0] != othergen]
             self.delayedlinks.append( (othergen, gpGlobals.curtime + delay ) )
-            self.SetThink(self.DelayedLinkThink, 0.1, 'DelayedLinkThink')
+            self.SetThink(self.DelayedLinkThink, gpGlobals.curtime + 0.1, 'DelayedLinkThink')
         
         def DelayedLinkThink(self):
             if not self.delayedlinks:
@@ -323,32 +314,15 @@ class CombineShieldGenerator(BaseClass):
             delayedlinks = list(self.delayedlinks)
             for dl in delayedlinks:
                 if dl[1] < gpGlobals.curtime:
+                    self.delayedlinks.remove(dl)
                     if dl[0] and not self.GetLink(dl[0]):
                         self.CreateLink(dl[0])
-                    self.delayedlinks.remove(dl)
                     
-            self.SetThink(self.DelayedLinkThink, 0.1, 'DelayedLinkThink')
-            
-    else:
-        def ShowBars(self):
-            if self.barsvisible:
-                return
-                
-            self.energybarscreen = UnitEnergyBarScreen(self)
-                
-            super().ShowBars()
-            
-        def HideBars(self):
-            if not self.barsvisible:
-                return
-                
-            self.energybarscreen.Shutdown()
-            self.energybarscreen = None
-            
-            super().HideBars()
+            if self.delayedlinks:
+                self.SetThink(self.DelayedLinkThink, gpGlobals.curtime + 0.1, 'DelayedLinkThink')
 
     maxgenrange = FloatField(value=1024.0)
-    shield = GenericField(value=None, networked=True)
+    overloadendtime = 0.0
     link_target = 'build_comb_shieldgen'
     powered_1 = False
 
@@ -359,6 +333,11 @@ class CombineShieldGeneratorPowered(BasePoweredBuilding, CombineShieldGenerator)
 
         self.SetUseCustomCanBeSeenCheck(True)
     if isserver:
+        def UpdateEnergy(self, interval):
+            if not self.powered:
+                return
+            super().UpdateEnergy(interval)
+
         def OnPoweredChanged(self):
             BasePoweredBuilding.OnPoweredChanged(self)
             if not self.powered:
@@ -367,10 +346,6 @@ class CombineShieldGeneratorPowered(BasePoweredBuilding, CombineShieldGenerator)
             else:
                 self.LinkToNearest()
                 self.SetUseCustomCanBeSeenCheck(True)
-                
-        def CreateLink(self, othergen):
-            if self.powered:
-                super().CreateLink(othergen)
     
         def CustomCanBeSeen(self, unit=None):
             if unit: 
@@ -381,7 +356,6 @@ class CombineShieldGeneratorPowered(BasePoweredBuilding, CombineShieldGenerator)
     autoconstruct = False
     buildtarget = Vector(0, -210, 0)
     buildangle = QAngle(0, 0, 0)
-    #customeyeoffset = Vector(0,0,150)
     rallylineenabled = False
     link_target = 'build_comb_shieldgen_powered'
     powered_1 = True
@@ -395,6 +369,7 @@ class OverrunCombineShieldGenInfo(WarsBuildingInfo):
     image_dis_name = 'vgui/combine/buildings/build_comb_shield.vmt'
     modelname = 'models/props_combine/combine_generator01.mdl'
     health = 500
+    unitenergy = 100
     buildtime = 25.0
     attributes = ['building', 'stun']
     placemaxrange = 96.0
@@ -419,8 +394,8 @@ class CombineShieldGenInfo(PoweredBuildingInfo):
     image_dis_name = 'vgui/combine/buildings/build_comb_shield.vmt'
     modelname = 'models/props_combine/combine_generator01.mdl'
     health = 500
+    unitenergy = 100
     buildtime = 20.0
-    #placemaxrange = 96.0
     placeatmins = True
     viewdistance = 640
     attributes = ['building', 'stun']
