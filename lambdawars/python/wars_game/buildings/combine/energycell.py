@@ -1,8 +1,11 @@
 from srcbase import SOLID_NONE
-from vmath import Vector, QAngle
 from core.buildings import WarsBuildingInfo, UnitBaseBuilding as BaseClass
 from entities import entity
-from particles import PrecacheParticleSystem, PATTACH_POINT_FOLLOW, PATTACH_POINT
+
+if isserver:
+    from particles import PrecacheParticleSystem
+else:
+    from particles import PATTACH_POINT_FOLLOW
 
 
 @entity('build_comb_energycell', networked=True)
@@ -21,14 +24,6 @@ class CombineEnergyCell(BaseClass):
         def CreateElectricityEffects(self):
             if not self.electricityfx:
                 self.electricityfx = self.ParticleProp().Create(self.electricityparticlename, PATTACH_POINT_FOLLOW, self.electricityattachmentname)
-                
-                #self.electricityfx.SetControlPointEntity(0, self)
-                
-                #self.ParticleProp().AddControlPoint(self.electricityfx, 0, self, PATTACH_POINT_FOLLOW, 'coreMid')
-                
-                #forward = Vector(); right = Vector(); up = Vector()
-                #self.GetVectors(forward, right, up)
-                #self.electricityfx.SetControlPointOrientation(0, forward, right, up)
             
         def StopElectricityEffects(self):
             if self.electricityfx:
@@ -46,8 +41,6 @@ class CombineEnergyCell(BaseClass):
                 
     # Settings
     autoconstruct = False
-    buildtarget = Vector(0, -280, 32)
-    buildangle = QAngle(0, 0, 0)
     electricityfx = None
     electricityattachmentname = 'coreMid'
     electricityparticlename = 'pg_electricity03'
@@ -79,7 +72,8 @@ class CombinePowerGenScrap(CombineEnergyCell):
         self.scrapmarkersolid = scrapmarker.GetSolid()
         scrapmarker.SetSolid(SOLID_NONE)
         
-        self.resourcesleft['power'] = scrapmarker.scrap
+        if scrapmarker.scrap != -1:
+            self.resourcesleft['power'] = scrapmarker.scrap
         
     def ReleaseScrapMarker(self):
         if not self.scrapmarker:
@@ -98,7 +92,12 @@ class CombinePowerGenScrap(CombineEnergyCell):
         
         if not self.scrapmarker:
             return
-        self.scrapmarker.scrap -= amount
+        if self.scrapmarker.scrap != -1:
+            self.scrapmarker.scrap -= amount
+            if self.scrapmarker.scrap <= 0:
+                scrapmarker = self.scrapmarker
+                self.scrapmarker = None
+                scrapmarker.SetThink(scrapmarker.SUB_Remove, gpGlobals.curtime)
         
     # Show a custom panel when this is the only selected building    
     if isclient:
