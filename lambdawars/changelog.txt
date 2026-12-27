@@ -35,10 +35,27 @@ Fixes:
 - Fixed manhack bodygroup for metrocops.
 - Fixed multiplayer connectivity issues (e.g., Metrocops with shields getting stuck in a T-pose, or buildings only having the "Cancel" ability).
 - Fixed dedicated servers connectivity issues.
+- Fixed Rebel Teleporter visual effects and sounds persisting after the building is destroyed or removed.
+- Fixed Rebel Teleporter being able to start a new teleport before the previous one finished.
+- Fixed Combine Shield Generator energy being instantly restored to 100% by quickly unlinking and relinking.
+- Fixed Molotov damage stacking when multiple Molotovs overlap on the same target.
+- Fixed Molotov continuing to damage buildings for several seconds after extinguishing.
+- Fixed female rebel hurt, death, and attack voice lines.
+- Fixed mountable turret direction indicator.
+- Fixed Big Combine Power Generator not applying power to nearby buildings.
+- Fixed Fast and Poison Zombies dropping classic headcrab ragdoll models.
 
 Game:
 - Maps can now have proper custom name that can be specified in the .res file.
 - Upgraded Team Color feature, you can specify any custom color for: self, allies, enemies. You can also disable custom color override for: self, allies and enemies. Enjoy!
+- Added an energy indicator to the HUD for Combine Shield Generators.
+* Performance optimizations:
+    - Updated game Python from 3.4 to 3.13 (Gives free FPS for game yay!).
+    - Optimized particle and projectile effects.
+    - Optimized unit animations.
+    - Optimized unit outlines.
+    - Optimized unit selection circles.
+    - Optimized HUD minimap.
 
 Gameplay:
 - DestroyHQ game mode: HQs are limited to 1. Player loose if HQ is destroyed.
@@ -71,6 +88,8 @@ Rebels:
 	- Move speed increased from 260 to 264.
 * Health Upgrade:
     - Health bonus increased from 30 to 40.
+* Teleporter:
+    - Teleport ability cooldown increased from 15 to 20 sec.
 
 Combine:
 * Headcrab canister launcher:
