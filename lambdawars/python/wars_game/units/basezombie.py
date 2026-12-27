@@ -69,27 +69,11 @@ class UnitBaseZombie(BaseClass):
             The entity hit by claws. None if nothing.
         """
         # Added test because claw attack anim sometimes used when for cases other than melee
-        iDriverInitialHealth = -1
-        pDriver = None
         if self.enemy:
             tr = trace_t()
             UTIL_TraceHull(self.WorldSpaceCenter(), self.enemy.EyePosition(), -Vector(8,8,8), Vector(8,8,8), MASK_SOLID_BRUSHONLY, self, COLLISION_GROUP_NONE, tr)
             if tr.fraction < 1.0:
                 return None
-
-            # CheckTraceHullAttack() can damage player in vehicle as side effect of melee attack damaging physics objects, which the car forwards to the player
-            # need to detect self to get correct damage effects
-            '''
-            pCCEnemy = ( self.enemy != None ) ? self.enemy.MyCombatCharacterPointer() : None
-            CBaseEntity *pVehicleEntity
-            if pCCEnemy != None and ( pVehicleEntity = pCCEnemy.GetVehicleEntity() ) != None:
-                if ( pVehicleEntity.GetServerVehicle() and dynamic_cast<CPropVehicleDriveable *>(pVehicleEntity) )
-                    pDriver = static_cast<CPropVehicleDriveable *>(pVehicleEntity).GetDriver()
-                    if pDriver and pDriver.IsPlayer():
-                        iDriverInitialHealth = pDriver.GetHealth()
-                    else:
-                        pDriver = None
-            '''
 
         #
         # Trace out a cubic section of our hull and see what we hit.
@@ -99,37 +83,7 @@ class UnitBaseZombie(BaseClass):
         vecMins.z = vecMins.x
         vecMaxs.z = vecMaxs.x
 
-        '''
-        pHurt = None
-        if self.enemy and self.enemy.Classify() == CLASS_BULLSEYE:
-            # We always hit bullseyes we're targeting
-            pHurt = self.enemy
-            CTakeDamageInfo info( self, self, vec3_origin, GetAbsOrigin(), iDamage, DMG_SLASH )
-            pHurt.TakeDamage( info )
-        else:
-            # Try to hit them with a trace
-        '''
         pHurt = self.CheckTraceHullAttack(flDist, vecMins, vecMaxs, iDamage, DMG_SLASH)
-
-        '''
-        if pDriver and iDriverInitialHealth != pDriver.GetHealth():
-            pHurt = pDriver
-        '''
-        
-        '''
-        if not pHurt and self.physicsent != None and IsCurSchedule(SCHED_ZOMBIE_ATTACKITEM) )
-            pHurt = self.physicsent
-
-            Vector vForce = pHurt.WorldSpaceCenter() - WorldSpaceCenter() 
-            VectorNormalize( vForce )
-
-            vForce *= 5 * 24
-
-            CTakeDamageInfo info( self, self, vForce, GetAbsOrigin(), iDamage, DMG_SLASH )
-            pHurt.TakeDamage( info )
-
-            pHurt = self.physicsent
-        '''
 
         if pHurt:
             self.AttackHitSound()
@@ -155,8 +109,6 @@ class UnitBaseZombie(BaseClass):
                         SpawnBlood( vecBloodPos, g_vecAttackDir, pHurt.BloodColor(), min( iDamage, 30 ) )
                     if self.GetAttachment("blood_right", vecBloodPos):
                         SpawnBlood(vecBloodPos, g_vecAttackDir, pHurt.BloodColor(), min(iDamage, 30))
-                #elif BloodOrigin == ZOMBIE_BLOOD_BITE:
-                    # No blood for these.
         else:
             self.AttackMissSound()
         
@@ -175,20 +127,11 @@ class UnitBaseZombie(BaseClass):
             # Already split.
             return False
 
-        # Not if we're in a dss
-        #if self.IsRunningDynamicInteraction():
-        #    return false
-
         # Break in half IF:
-        # 
         # Take half or more of max health in DMG_BLAST
         if (info.GetDamageType() & DMG_BLAST) and flDamageThreshold >= 0.5:
             return True
 
-        # Always split after a cannon hit
-        #if ( info.GetAmmoType() == GetAmmoDef()->Index("CombineHeavyCannon") )
-        #    return true
-        
         return False
         
     #-----------------------------------------------------------------------------
@@ -222,6 +165,7 @@ class UnitBaseZombie(BaseClass):
             # If I was killed by an explosion, release the crab.
             if info.GetDamageType() & DMG_BLAST:
                 return 'RELEASE_RAGDOLL'
+            # TODO: Incorporate torso zombies and chop behaviour.
             #if self.istorso and self.IsChopped(info):
             #    return 'RELEASE_RAGDOLL_SLICED_OFF'
         return 'RELEASE_NO'
@@ -242,34 +186,14 @@ class UnitBaseZombie(BaseClass):
 
         return True
 
-    #-----------------------------------------------------------------------------
-    # Purpose: 
-    # Input  : pInflictor - 
-    #			pAttacker - 
-    #			flDamage - 
-    #			bitsDamageType - 
-    # Output : int
-    #-----------------------------------------------------------------------------
     ZOMBIE_SCORCH_RATE = 8
     ZOMBIE_MIN_RENDERCOLOR = 50
     def OnTakeDamage_Alive(self, inputInfo):
         info = inputInfo
 
-        #if inputInfo.GetDamageType() & DMG_BURN:
-            # If a zombie is on fire it only takes damage from the fire that's attached to it. (DMG_DIRECT)
-            # This is to stop zombies from burning to death 10x faster when they're standing around
-            # 10 fire entities.
-            #if self.IsOnFire() and not (inputInfo.GetDamageType() & DMG_DIRECT):
-            #    return 0
-
-            #self.Scorch(self.ZOMBIE_SCORCH_RATE, self.ZOMBIE_MIN_RENDERCOLOR)
-
         # Take some percentage of damage from bullets (unless hit in the crab). Always take full buckshot & sniper damage
         #if not self.headshot and (info.GetDamageType() & DMG_BULLET) and not (info.GetDamageType() & (DMG_BUCKSHOT|DMG_SNIPER)):
         #    info.ScaleDamage(self.ZOMBIE_BULLET_DAMAGE_SCALE)
-
-        #if self.ShouldIgnite(info):
-        #    self.IgniteLifetime(100.0)
 
         tookDamage = super().OnTakeDamage_Alive(info)
 
@@ -326,11 +250,7 @@ class UnitBaseZombie(BaseClass):
                 elif random.randint(1, 3) == 1:
                     self.DieChopped(info)
 
-        #if tookDamage > 0 and (info.GetDamageType() & (DMG_BURN|DMG_DIRECT)): 
-            #!!!HACKHACK- Stuff a light_damage condition if an actbusying zombie takes direct burn damage. This will cause an
-            # ignited zombie to 'wake up' and rise out of its actbusy slump. (sjb)
-        #    SetCondition( COND_LIGHT_DAMAGE )
-        
+        # TODO: Add zombie sleep mode ability. (Like Antlion burrow ability)
 
         # IMPORTANT: always clear the headshot flag after applying damage. No early outs!
         self.headshot = False
@@ -349,15 +269,13 @@ class UnitBaseZombie(BaseClass):
 
         forceVector = Vector(vec3_origin)
 
-        forceVector += info.GetDamageForce() #CalcDamageForceVector( info )
+        forceVector += info.GetDamageForce()
 
         if not self.isheadless and not bSquashed:
             if random.randint( 0, 1 ) == 0:
                 # Drop a live crab half of the time.
                 self.ReleaseHeadcrab(self.EyePosition(), forceVector * 0.005, True, False, False)
 
-        #flFadeTime = 0.0
-        #if self.HasSpawnFlags( SF_NPC_FADE_CORPSE ):
         flFadeTime = 5.0
 
         self.SetSolid(SOLID_NONE)
@@ -446,16 +364,8 @@ class UnitBaseZombie(BaseClass):
             return
         super().UpdateTranslateActivityMap()
 
-    #-----------------------------------------------------------------------------
-    # Purpose: Sufficient fire damage has been done. Zombie ignites!
-    #-----------------------------------------------------------------------------
     def Ignite(self, flFlameLifetime, bNPCOnly, flSize, bCalledByLevelDesigner):
         super().Ignite( flFlameLifetime, bNPCOnly, flSize, bCalledByLevelDesigner )
-
-    #ifdef HL2_EPISODIC
-    #    if HL2GameRules().IsAlyxInDarknessMode() == True and GetEffectEntity() != None: 
-    #        GetEffectEntity().AddEffects( EF_DIMLIGHT ) 
-    #endif # HL2_EPISODIC
 
         # Set the zombie up to burn to death in about ten seconds.
         self.health = min(self.health, FLAME_DIRECT_DAMAGE_PER_SEC * (ZOMBIE_BURN_TIME + random.uniform(-ZOMBIE_BURN_TIME_NOISE, ZOMBIE_BURN_TIME_NOISE)))
@@ -506,7 +416,6 @@ class UnitBaseZombie(BaseClass):
     #			fRagdollBody - 
     #-----------------------------------------------------------------------------
     def ReleaseHeadcrab(self, vecOrigin, vecVelocity, fRemoveHead, fRagdollBody, fRagdollCrab=False):
-        #return
         pCrab = None
         vecSpot = Vector(vecOrigin)
 
@@ -516,7 +425,6 @@ class UnitBaseZombie(BaseClass):
             vecSpot.z -= 16
 
         if fRagdollCrab:
-            #Vector vecForce = Vector( 0, 0, random.uniform( 700, 1100 ) )
             pGib = CreateRagGib(self.headcrabmodel, vecOrigin, self.GetLocalAngles(), vecVelocity, 15, self.ShouldIgniteZombieGib())
 
             if pGib:
@@ -551,9 +459,6 @@ class UnitBaseZombie(BaseClass):
                 PrintWarning("**%s: Can't make %s!\n" % (self.GetClassname(), self.headcrabclassname))
                 return
 
-            # don't pop to floor, fall
-            #pCrab.AddSpawnFlags(SF_NPC_FALL_TO_GROUND)
-            
             # add on the parent flags
             pCrab.AddSpawnFlags(self.GetSpawnFlags() & self.ZOMBIE_CRAB_INHERITED_SPAWNFLAGS)
             
@@ -591,9 +496,6 @@ class UnitBaseZombie(BaseClass):
 
             if pEnemy:
                 pCrab.enemy = pEnemy
-            
-            #if self.ShouldIgniteZombieGib():
-            #    pCrab.Ignite( 30 )
 
             self.CopyRenderColorTo( pCrab )
 
@@ -643,9 +545,6 @@ class UnitBaseZombie(BaseClass):
         pCrab.SetAbsAngles(vecAngles)
         pCrab.InvalidateBoneCache()
         
-    def IsSquashed(self, info):
-        return False
-        
     def AttackRight(self, event):
         right = Vector()
         forward = Vector()
@@ -690,8 +589,6 @@ class UnitBaseZombie(BaseClass):
             'AE_ZOMBIE_ATTACK_BOTH' : AttackBoth,
         }
 
-    physicsent = None
-    nextswat = 0.0
     burndamage = 0.0
     
     istorso = False
