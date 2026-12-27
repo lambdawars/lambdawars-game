@@ -63,6 +63,8 @@ sno_*.bin
 
 # Python cache directories
 __pycache__
+/lambdawars/bin/py313_client/
+/lambdawars/bin/py313_server/
 
 # Cef
 debug.log

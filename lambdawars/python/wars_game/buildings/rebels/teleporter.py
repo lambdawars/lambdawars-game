@@ -206,6 +206,12 @@ class UnitTeleporterRift(UnitBase):
 
             self.CreateRift()
 
+        def OnTeamColorChanged(self):
+            super().OnTeamColorChanged()
+
+            if self.teleport_rift_fx:
+                self.teleport_rift_fx.SetControlPoint(1, self.GetTeamColor())
+
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
 
@@ -220,6 +226,8 @@ class UnitTeleporterRift(UnitBase):
         if self.teleport_rift_fx:
             return
         self.teleport_rift_fx = self.ParticleProp().Create(self.teleport_rift_fx_name, PATTACH_ABSORIGIN)
+        if self.teleport_rift_fx:
+            self.teleport_rift_fx.SetControlPoint(1, self.GetTeamColor())
         self.EmitSound('rebels_teleport_rift_loop')
 
     def DestroyRift(self):

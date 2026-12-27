@@ -47,7 +47,9 @@ Fixes:
 
 Game:
 - Maps can now have proper custom name that can be specified in the .res file.
-- Upgraded Team Color feature, you can specify any custom color for: self, allies, enemies. You can also disable custom color override for: self, allies and enemies. Enjoy!
+* Upgraded Team Color feature:
+    - You can now specify any custom color for: self, allies, enemies. You can also disable custom color override for: self, allies and enemies.
+    - Several unit effects now use player/team colors (e.g., Manhack's eye glow is no longer always red, Rebel Teleporter rift, etc.).
 - Added an energy indicator to the HUD for Combine Shield Generators.
 * Performance optimizations:
     - Updated game Python from 3.4 to 3.13 (Gives free FPS for game yay!).
