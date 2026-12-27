@@ -632,9 +632,9 @@ class UnitJeep(BaseClass):
     })
 
     chunkmodelnames = [
-        'models\props_vehicles\carparts_wheel01a.mdl',
-        'models\props_vehicles\carparts_wheel01a.mdl',
-        'models\props_vehicles\carparts_wheel01a.mdl',
+        'models/props_vehicles/carparts_wheel01a.mdl',
+        'models/props_vehicles/carparts_wheel01a.mdl',
+        'models/props_vehicles/carparts_wheel01a.mdl',
     ]
     
     scaleprojectedtexture = 1.7

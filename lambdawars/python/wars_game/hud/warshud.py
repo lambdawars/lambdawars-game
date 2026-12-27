@@ -259,12 +259,12 @@ class HudResourceSection(BackgroundPanel):
                     if(resource !="requisition"):
                         if convergespeed > 34:
                             # play tick sound
-                            soundengine.EmitAmbientSound('misc\hud_resource_tick.wav', 0.8)       
+                            soundengine.EmitAmbientSound('misc/hud_resource_tick.wav', 0.8)       
                 else:
                     newresource = max(oldresource - (0.05 * convergespeed), targetresource)
                     if convergespeed > 34:
                         # play tick sound
-                        soundengine.EmitAmbientSound('misc\hud_resource_tick.wav', 0.8)          
+                        soundengine.EmitAmbientSound('misc/hud_resource_tick.wav', 0.8)          
                             
                 self.convergespeeds[resource] *= (1.05)
                     
@@ -406,12 +406,12 @@ class HudPopulationAndResourceSection(BackgroundPanel):
                     if(resource !="requisition"):
                         if convergespeed > 34:
                             # play tick sound
-                            soundengine.EmitAmbientSound('misc\hud_resource_tick.wav', 0.8)
+                            soundengine.EmitAmbientSound('misc/hud_resource_tick.wav', 0.8)
                 else:
                     newresource = max(oldresource - (0.05 * convergespeed), targetresource)
                     if convergespeed > 34:
                         # play tick sound
-                        soundengine.EmitAmbientSound('misc\hud_resource_tick.wav', 0.8)          
+                        soundengine.EmitAmbientSound('misc/hud_resource_tick.wav', 0.8)          
                     
                 self.convergespeeds[resource] *= (1.05)
 

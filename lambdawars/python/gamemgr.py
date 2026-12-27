@@ -8,7 +8,7 @@ import os
 import traceback
 import inspect
 import time
-import imp
+import importlib
 import logging
 
 import srcmgr
@@ -192,7 +192,7 @@ def GPReloadModules(gpname, modulelist):
             ReloadSubMods(mod, done)
         
         try:
-            imp.reload(sys.modules[modulename])
+            importlib.reload(sys.modules[modulename])
         except:
             PrintWarning('Error encountered while trying to reload sub modules of %s\n' % (modulename))
             traceback.print_exc()
@@ -371,7 +371,7 @@ def ReLoadGamePackageInternal(package_name):
     # Reload myself
     try:
         if not gp.script_path:
-            imp.reload(sys.modules[package_name])
+            importlib.reload(sys.modules[package_name])
         
             # Bind to console space for easy usage with spy/cpy commands
             setattr(consolespace, package_name, sys.modules[package_name])

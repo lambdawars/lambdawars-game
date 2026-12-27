@@ -7,7 +7,7 @@ import os
 import sys
 from vmath import *
 from gameinterface import engine, ConVarRef
-from imp import reload
+from importlib import reload
 
 from core.dispatch import receiver
 from core.signals import playerspawned

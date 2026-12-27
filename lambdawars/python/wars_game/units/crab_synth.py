@@ -21,13 +21,13 @@ class UnitCrabSynth(BaseClass):
         self.serverdoimpactandtracer = True
 
     gibmodelnames = [
-        'models\Gibs\synth_gib1.mdl',
-        'models\Gibs\synth_gib2.mdl',
-        'models\Gibs\synth_gib3.mdl',
-        'models\Gibs\synth_gib4.mdl',
-        'models\Gibs\synth_gib5.mdl',
-        'models\Gibs\synth_gib6.mdl',
-        'models\Gibs\synth_gib7.mdl',
+        'models/Gibs/synth_gib1.mdl',
+        'models/Gibs/synth_gib2.mdl',
+        'models/Gibs/synth_gib3.mdl',
+        'models/Gibs/synth_gib4.mdl',
+        'models/Gibs/synth_gib5.mdl',
+        'models/Gibs/synth_gib6.mdl',
+        'models/Gibs/synth_gib7.mdl',
     ]
     if isserver:
         def Precache(self):

@@ -1258,7 +1258,7 @@ class UnitBaseShared(object):
                 attr.ApplyToReceiver(self, dmg_info)
         
         # reduce damage if attacker is lower tier
-        if attacker and attacker.unitinfo.tier is not 0 and self.IsUnit() and self.unitinfo.tier is not 0 and attacker.unitinfo.tier < self.unitinfo.tier:
+        if attacker and attacker.unitinfo.tier != 0 and self.IsUnit() and self.unitinfo.tier != 0 and attacker.unitinfo.tier < self.unitinfo.tier:
             dmg_info.ScaleDamage(0.5)
         if gamerules.info.name == 'overrun':
             hq = False
