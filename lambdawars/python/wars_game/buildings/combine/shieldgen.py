@@ -184,6 +184,11 @@ class CombineShieldGenerator(BaseClass):
             self.links.remove(link)
         
     if isserver:
+        def Event_Killed(self, info):
+            super().Event_Killed(info)
+
+            self.DestroyAllLinks()
+
         def UpdateOnRemove(self):
             super().UpdateOnRemove()
             
