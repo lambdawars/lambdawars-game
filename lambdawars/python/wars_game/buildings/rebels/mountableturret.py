@@ -13,6 +13,12 @@ class UnitRebelsMountableTurret(UnitDynMountableTurret):
 
         self.SetEnterOffset(Vector(-64, 0, 0))
 
+    if isserver:
+        def Spawn(self):
+            super().Spawn()
+
+            self.skin = 1
+
     def OnNewModel(self):
         super().OnNewModel()
 

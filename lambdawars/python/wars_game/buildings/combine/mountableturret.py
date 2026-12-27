@@ -3,19 +3,29 @@ from wars_game.buildings.dynmountableturret import UnitDynMountableTurret, WarsD
 from core.buildings import CreateDummy
 from entities import entity, DENSITY_NONE, DENSITY_GAUSSIANECLIPSE
 
+
 @entity('comb_mountableturret', networked=True)
 class UnitCombMountableTurret(UnitDynMountableTurret):
     def __init__(self):
         super(UnitCombMountableTurret, self).__init__()
-        
+
         self.SetEnterOffset(Vector(-64, 0, 0))
+
+    if isserver:
+        def Spawn(self):
+            super().Spawn()
+
+            self.skin = 1
+            for d in self.dummies:
+                d.skin = 1
 
     def OnNewModel(self):
         super().OnNewModel()
 
         self.SetCollisionBounds(Vector(-9.1, -32.6, -32.3), Vector(9.3, 32.6, 20.3))
-        
-    def GetTracerType(self): return "AR2Tracer"
+
+    def GetTracerType(self):
+        return "AR2Tracer"
 
     autoconstruct = False
     aimtype = UnitDynMountableTurret.AIMTYPE_POSE
@@ -23,8 +33,9 @@ class UnitCombMountableTurret(UnitDynMountableTurret):
     ammotype = 'AR2'
     firesound = 'Weapon_FuncTank.Single'
     muzzleoptions = 'COMBINE muzzle'
-    customeyeoffset = Vector(0,0,24)
+    customeyeoffset = Vector(0, 0, 24)
     blockdensitytype = DENSITY_NONE
+
 
 class MountableTurretInfo(WarsDynMountTurretInfo):
     # Info
@@ -33,7 +44,7 @@ class MountableTurretInfo(WarsDynMountTurretInfo):
     displayname = '#BuildCombMountTur_Name'
     description = '#BuildCombMountTur_Description'
     modelname = 'models/props_combine/bunker_gun01.mdl'
-    image_name  = 'vgui/combine/buildings/build_comb_mountgun.vmt'
+    image_name = 'vgui/combine/buildings/build_comb_mountgun.vmt'
     image_dis_name = 'vgui/combine/buildings/build_comb_mountgun_dis.vmt'
     health = 300
     buildtime = 18.0
@@ -44,19 +55,19 @@ class MountableTurretInfo(WarsDynMountTurretInfo):
     population = 0
     manpoint = Vector(-40, 0, 0)
     viewdistance = 192
-    
+
     sound_death = 'build_comb_mturret_explode'
-    
+
     dummies = [
         CreateDummy(
             offset=Vector(0, 0, -2),
-            modelname = 'models/props_combine/combine_barricade_short01a.mdl',
-            blocknavareas = False,
-            viewdistance = 192,
-            blockdensitytype = DENSITY_GAUSSIANECLIPSE,
+            modelname='models/props_combine/combine_barricade_short01a.mdl',
+            blocknavareas=False,
+            viewdistance=192,
+            blockdensitytype=DENSITY_GAUSSIANECLIPSE,
         ),
     ]
-    
+
     # Ability
     def UpdateParticleEffects(self, inst, targetpos):
         inst.SetControlPoint(0, targetpos)
@@ -65,23 +76,24 @@ class MountableTurretInfo(WarsDynMountTurretInfo):
         forward = Vector()
         AngleVectors(self.targetangle, forward)
         inst.SetControlPoint(3, targetpos + forward * 32.0)
-        
+
     infoparticles = ['cone_of_fire']
-    
+
     abilities = {
-        8 : 'cancel',
+        8: 'cancel',
     }
-    
+
     class AttackTurret(WarsDynMountTurretInfo.AttackTurret):
         damage = 20
         attackspeed = 0.1
         attributes = ['ar1']
         maxrange = 1152.0
+
     attacks = 'AttackTurret'
-    
+
+
 class OverrunMountableTurretInfo(MountableTurretInfo):
     name = "overrun_comb_mountableturret"
     techrequirements = ['or_tier2_research']
     costs = [('kills', 30)]
     hidden = True
-    

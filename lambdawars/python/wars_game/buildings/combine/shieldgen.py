@@ -184,6 +184,11 @@ class CombineShieldGenerator(BaseClass):
             self.links.remove(link)
         
     if isserver:
+        def Spawn(self):
+            super().Spawn()
+
+            self.skin = 1
+
         def Event_Killed(self, info):
             super().Event_Killed(info)
 

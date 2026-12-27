@@ -1,0 +1,18 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "Models/props_combine/bunker_gun01_building"
+	"$surfaceprop" "metal"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[ .15 .15 .15 ]"
+	"$envmapmask" "Models/props_combine/bunker_gun01_mask"
+	"$selfillum" 1
+
+	"$teamcolormap" "models/props_combine/bunker_gun01_color"
+
+	"Proxies"
+	{
+		"TeamColor"
+		{
+		}
+	}
+}

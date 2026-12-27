@@ -1,0 +1,21 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/props_combine/combine_generator01_building"
+	"$surfaceprop" "metal"
+	"$bumpmap" "models/props_combine/combine_generator01_normal"
+	"$envmap" "env_cubemap"
+	"$normalmapalphaenvmapmask" 1
+	"$envmapcontrast" 1
+	"$envmapsaturation" 1
+	"$envmaptint" "[ .15 .16 .18 ]"
+	"$selfillum" 1
+
+	"$teamcolormap" "models/props_combine/combine_generator01_color"
+
+	"Proxies"
+	{
+		"TeamColor"
+		{
+		}
+	}
+}

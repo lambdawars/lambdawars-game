@@ -52,6 +52,7 @@ class FloorTurret(UnitBaseAutoTurret):
             super().Spawn()
             
             self.AddSolidFlags(FSOLID_NOT_STANDABLE)
+            self.skin = 1
             
         def DestructThink(self):
             """ The countdown to destruction! """

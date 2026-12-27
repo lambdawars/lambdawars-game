@@ -3,12 +3,18 @@ from core.units import GroupMoveOrder
 from core.buildings import WarsBuildingInfo, UnitBaseBuilding as BaseClass
 from entities import entity, DENSITY_GAUSSIANECLIPSE
 
+
 @entity('build_barricade', networked=True)
 class BaseBarricade(BaseClass):
     autoconstruct = False
-    #blocknavareas = False
-    #blockdensitytype = DENSITY_GAUSSIANECLIPSE
-    
+
+    if isserver:
+        def Spawn(self):
+            super().Spawn()
+
+            if self.unitinfo.modelname == 'models/props_combine/combine_barricade_short01a.mdl':
+                self.skin = 1
+
     def TargetOverrideGroupOrder(self, player, data):
         """ Allows overriding the default group order.
         
@@ -21,7 +27,8 @@ class BaseBarricade(BaseClass):
         groupmoveorder = GroupMoveOrder(player, data.groundendpos, findhidespot=True)
         groupmoveorder.coverspotsearchradius = 300.0
         return groupmoveorder
-    
+
+
 class BaseBarricadeInfo(WarsBuildingInfo):
     cls_name = 'build_barricade'
     abilities = {
