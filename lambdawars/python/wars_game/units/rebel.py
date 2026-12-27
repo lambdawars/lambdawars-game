@@ -6,7 +6,6 @@ from core.abilities import AbilityUpgrade, AbilityUpgradeValue, SubMenu, Ability
 from core.units.abilities import AbilityTransformUnit
 from core.units import UnitBaseCombatHuman as BaseClass, unitlistpertype
 from fields import UpgradeField, BooleanField
-from wars_game.buildings.baseregeneration import PassiveRegeneration
 from particles import PrecacheParticleSystem, PATTACH_ABSORIGIN_FOLLOW
 
 from wars_game.attributes import FireAttribute
@@ -14,67 +13,6 @@ from wars_game.attributes import FireAttribute
 if isserver:
     from entities import CreateEntityByName, DispatchSpawn, variant_t, eventqueue, CTakeDamageInfo, D_LI, CEntityFlame, SmokeTrail
     from utils import UTIL_EntitiesInSphere, UTIL_SetSize, UTIL_SetOrigin, UTIL_Remove
-    from core.ents import CTriggerArea
-
-if isserver:
-    @entity('trigger_heal_area')
-    class HealArea(CTriggerArea):
-        def Precache(self):
-            super().Precache()
-            # PrecacheParticleSystem('pg_heal')
-
-        def Spawn(self):
-            self.Precache()
-
-            super().Spawn()
-
-            self.SetThink(self.HealThink, gpGlobals.curtime, 'HealThink')
-
-        def Heal(self, unit, heal):
-            """
-            @type unit: core.units.base.UnitBase
-            @type heal: float
-            """
-            # Must not be mechanic
-            if 'mechanic' in unit.attributes:
-                return
-
-            if unit.health < unit.maxhealth:
-                self.healing = True
-                unit.health += min(heal, (unit.maxhealth - unit.health))
-                # DispatchParticleEffect("pg_heal", PATTACH_ABSORIGIN_FOLLOW, entity)
-                if hasattr(unit, 'EFFECT_DOHEAL'):
-                    unit.DoAnimation(unit.EFFECT_DOHEAL)
-
-        def HealThink(self):
-
-            dt = gpGlobals.curtime - self.GetLastThink('HealThink')
-            heal = int(round(dt * self.healrate))
-
-            self.healing = False
-
-            for entity in self.touchingents:
-                if not entity:
-                    continue
-                # heal units inside bunkers
-                if entity.IsUnit() and entity.isbuilding and entity.unitinfo.name in ['build_comb_bunker',
-                                                                                      'overrun_build_comb_bunker',
-                                                                                      'build_reb_bunker',
-                                                                                      'overrun_build_reb_bunker']:
-                    for unit in entity.units:
-                        self.Heal(unit, heal)
-
-                if not entity.IsUnit() or entity.isbuilding or entity.IRelationType(self) != D_LI:
-                    continue
-
-                self.Heal(entity, heal)
-
-            self.SetNextThink(gpGlobals.curtime + 0.5, 'HealThink')
-
-        #: Heal rate per second of this building
-        healrate = 4
-        #: Whether or not the area was healing units last think
-        healing = False
 
 
 @entity('unit_rebel', networked=True)
