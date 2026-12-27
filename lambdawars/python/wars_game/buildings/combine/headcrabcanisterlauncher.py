@@ -2,15 +2,10 @@
 A building that launches headcrab canisters at target positions.
 """
 
-from vmath import Vector, QAngle
 from core.buildings import UnitBaseBuilding as BaseClass, WarsBuildingInfo
 from .basepowered import PoweredBuildingInfo, BasePoweredBuilding
 from entities import entity
-from particles import PATTACH_POINT_FOLLOW
 from fields import BooleanField
-
-if isserver:
-    from particles import PrecacheParticleSystem
 
 
 @entity('build_comb_headcrabcanisterlauncher', networked=True)
@@ -28,66 +23,20 @@ class CombineHeadcrabCanisterLauncher(BaseClass):
 
     def DoLaunchAnimation(self, launchendtime=2.0):
         self.launching = True
-        self.SetThink(self.LaunchEndThink, gpGlobals.curtime + launchendtime)
+        self.SetThink(self.LaunchEndThink, gpGlobals.curtime + launchendtime, 'LaunchEndThink')
 
     def LaunchEndThink(self):
         self.launching = False
 
-    if isclient:
-        def OnBuildStateChanged(self):
-            super().OnBuildStateChanged()
-
-            if self.isproducing:
-                self.StartWorkParticals()
-            else:
-                self.StopWorkParticals()
-
-        def UpdateOnRemove(self):
-            super().UpdateOnRemove()
-
-            self.StopWorkParticals()
-
-        def StartWorkParticals(self):
-            if self.workparticalsfx:
-                return
-            self.workparticalsfx = self.ParticleProp().Create("pg_light_cylinder", PATTACH_POINT_FOLLOW, 'light_a01')
-            self.workparticalsfx2 = self.ParticleProp().Create("pg_light_cylinder", PATTACH_POINT_FOLLOW, 'light_a02')
-            self.workparticalsfx3 = self.ParticleProp().Create("pg_light_cylinder", PATTACH_POINT_FOLLOW, 'light_a03')
-
-        def StopWorkParticals(self):
-            if not self.workparticalsfx:
-                return
-            self.ParticleProp().StopEmission(self.workparticalsfx)
-            self.ParticleProp().StopEmission(self.workparticalsfx2)
-            self.ParticleProp().StopEmission(self.workparticalsfx3)
-            self.workparticalsfx = None
-            self.workparticalsfx2 = None
-            self.workparticalsfx3 = None
-
-    else:
-        def Precache(self):
-            super().Precache()
-
-            PrecacheParticleSystem("pg_light_cylinder")
-
-    def FindPositionForUnit(self, unitinfo):
-        return self.buildtargetabs
-
     # Settings
     autoconstruct = False
-    buildtarget = Vector(0, 0, 64)
-    buildangle = QAngle(0, 0, 0)
-
-    workparticalsfx = None
-    workparticalsfx2 = None
-    workparticalsfx3 = None
 
     launching = BooleanField(value=False, networked=True, clientchangecallback='OnLaunchingChanged')
 
 
 @entity('build_comb_headcrabcanisterlauncher_powered', networked=True)
 class CombineHeadcrabCanisterLauncherPowered(BasePoweredBuilding, CombineHeadcrabCanisterLauncher):
-    autoconstruct = False
+    pass
 
 
 class OverrunHeadcrabCanisterLauncherInfo(WarsBuildingInfo):
