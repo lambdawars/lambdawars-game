@@ -4,6 +4,7 @@
 
 ### Added
 - Added a Discord button to the top bar of the main menu
+- Added the Python license text to the game files
 
 ### Changed
 - Updated the main menu, game lobby and waiting-for-players screen to the new design
