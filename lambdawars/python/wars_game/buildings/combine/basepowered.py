@@ -2,30 +2,28 @@
 
 Must be placed near a power generator to function.
 """
-from srcbase import Color, RenderMode_t, RenderFx_t
+from srcbase import RenderMode_t
 from vmath import Vector
 from utils import UTIL_EntitiesInSphere
 from core.buildings import WarsBuildingInfo, UnitBaseBuilding as BaseClass
 from core.units import CreateUnitList, UnitListObjectField, unitlistpertype, GetUnitInfo
 from core.dispatch import receiver
 from core.signals import prelevelinit
-from core.resources import GiveResources, HasEnoughResources
-from playermgr import OWNER_LAST
 from fields import BooleanField
-from entities import entity, networked
+from entities import entity
 from particles import PATTACH_POINT_FOLLOW, PATTACH_ABSORIGIN_FOLLOW
 
 if isclient:
     from entities import DataUpdateType_t
 else:
-    from core.usermessages import CRecipientFilter, SendUserMessage
-    from utils import UTIL_ListPlayersForOwnerNumber
     from particles import PrecacheParticleSystem, DispatchParticleEffect
 
 from collections import defaultdict
 
 # List of buildings that require a nearby powergenerator
 poweredlist = CreateUnitList()
+
+POWER_GENERATOR_TYPES = ('build_comb_powergenerator', 'build_comb_powergenerator_big')
 
 # Power generator building
 if isclient:
@@ -38,12 +36,15 @@ if isclient:
 class PowerGeneratorBuilding(BaseClass):
     def UpdateOnRemove(self):
         if isclient:
+            if self.poweroverlay_owner is not None:
+                self.DisableAllPowerOverlays(self.poweroverlay_owner)
+                self.poweroverlay_owner = None
             self.DisablePowerOverlay()
 
         if isserver:
             # Notify powered buildings in range (only needed if alive, otherwise already done in Event_Killed)
             if self.IsAlive():
-                [p.UpdatePoweredState() for p in poweredlist[self.GetOwnerNumber()]]
+                self.UpdatePoweredBuildings(self.GetOwnerNumber())
         else:
             if self.bluestromfx:
                 self.ParticleProp().StopEmission(self.bluestromfx)
@@ -60,14 +61,15 @@ class PowerGeneratorBuilding(BaseClass):
             PrecacheParticleSystem('pg_generator_ex')
             PrecacheParticleSystem('power_radius')
 
-        def Spawn(self):
-            super().Spawn()
+        def UpdatePoweredBuildings(self, owner):
+            for p in poweredlist[owner]:
+                p.UpdatePoweredState()
 
         def OnConstructed(self):
             super().OnConstructed()
 
             # Notify powered buildings in range
-            [p.UpdatePoweredState() for p in poweredlist[self.GetOwnerNumber()]]
+            self.UpdatePoweredBuildings(self.GetOwnerNumber())
 
         def DestructThink(self):
             """ Think function that is supposed to destruct/explode us in some cool way."""
@@ -78,14 +80,14 @@ class PowerGeneratorBuilding(BaseClass):
         def Event_Killed(self, info):
             super().Event_Killed(info)
 
-            [p.UpdatePoweredState() for p in poweredlist[self.GetOwnerNumber()]]
+            self.UpdatePoweredBuildings(self.GetOwnerNumber())
 
         def OnChangeOwnerNumber(self, old_owner):
             super().OnChangeOwnerNumber(old_owner)
 
             # Update old and new owners
-            [p.UpdatePoweredState() for p in poweredlist[old_owner]]
-            [p.UpdatePoweredState() for p in poweredlist[self.GetOwnerNumber()]]
+            self.UpdatePoweredBuildings(old_owner)
+            self.UpdatePoweredBuildings(self.GetOwnerNumber())
 
     if isclient:
         def OnDataChanged(self, type):
@@ -101,8 +103,8 @@ class PowerGeneratorBuilding(BaseClass):
             super().ExplodeHandler(event)
 
         # Power overlays, show the range of each power generator
-        # TODO: Ensure counts are correct when the unit dies or when the owner number changes.
         poweroverlay = None
+        poweroverlay_owner = None
         showpoweroverlaycount = defaultdict(lambda: 0)
 
         def EnablePowerOverlay(self):
@@ -127,27 +129,46 @@ class PowerGeneratorBuilding(BaseClass):
 
             PowerGeneratorBuilding.showpoweroverlaycount[ownernumber] += 1
 
-            for powergen in unitlistpertype[ownernumber]['build_comb_powergenerator']:
-                powergen.EnablePowerOverlay()
+            for gentype in POWER_GENERATOR_TYPES:
+                for powergen in unitlistpertype[ownernumber][gentype]:
+                    powergen.EnablePowerOverlay()
 
         @staticmethod
         def DisableAllPowerOverlays(ownernumber):
-            PowerGeneratorBuilding.showpoweroverlaycount[ownernumber] -= 1
-            if PowerGeneratorBuilding.showpoweroverlaycount[ownernumber]:
+            count = PowerGeneratorBuilding.showpoweroverlaycount[ownernumber]
+            if count <= 0:
+                return
+            count -= 1
+            PowerGeneratorBuilding.showpoweroverlaycount[ownernumber] = count
+            if count > 0:
                 return
 
-            for powergen in unitlistpertype[ownernumber]['build_comb_powergenerator']:
-                powergen.DisablePowerOverlay()
+            for gentype in POWER_GENERATOR_TYPES:
+                for powergen in unitlistpertype[ownernumber][gentype]:
+                    powergen.DisablePowerOverlay()
+
+        def OnChangeOwnerNumber(self, old_owner):
+            super().OnChangeOwnerNumber(old_owner)
+
+            if self.poweroverlay_owner is not None:
+                self.DisableAllPowerOverlays(self.poweroverlay_owner)
+                self.poweroverlay_owner = self.GetOwnerNumber()
+                self.EnableAllPowerOverlays(self.poweroverlay_owner)
 
         def OnSelected(self, player):
             super().OnSelected(player)
 
-            self.EnableAllPowerOverlays(self.GetOwnerNumber())
+            if self.poweroverlay_owner is not None:
+                self.DisableAllPowerOverlays(self.poweroverlay_owner)
+            self.poweroverlay_owner = self.GetOwnerNumber()
+            self.EnableAllPowerOverlays(self.poweroverlay_owner)
 
         def OnDeSelected(self, player):
             super().OnDeSelected(player)
 
-            self.DisableAllPowerOverlays(self.GetOwnerNumber())
+            if self.poweroverlay_owner is not None:
+                self.DisableAllPowerOverlays(self.poweroverlay_owner)
+                self.poweroverlay_owner = None
 
     autoconstruct = False
     bluestromfx = None
@@ -178,7 +199,6 @@ class PoweredGeneratorInfo(WarsBuildingInfo):
     particleoffset = Vector(0, 0, 16.0)
     sound_select = 'build_comb_powergenerator'
     sound_death = 'build_comb_gen_destroy'
-    # explodeparticleeffect = 'pg_generator_ex'
     abilities = {
         8: 'cancel',
     }
@@ -211,7 +231,7 @@ class PoweredGeneratorScrapInfo(WarsBuildingInfo):
     explodemodel = 'models/pg_props/pg_buildings/combine/pg_scrap_power_generator_des.mdl'
     scale = 1.0
     generateresources = {'type': 'power', 'amount': 1.0, 'interval': 2.0}
-    splitgenerateresources = True
+    splitgeneratedresources = True
     idleactivity = 'ACT_IDLE'
     constructionactivity = 'ACT_CONSTRUCTION'
     explodeactivity = 'ACT_EXPLODE'
@@ -269,7 +289,7 @@ class PoweredGeneratorScrapInfo(WarsBuildingInfo):
 
     def IsValidPosition(self, pos):
         self.lastbuildtarget = self.GetTargetBuilding(pos)
-        return self.lastbuildtarget != None
+        return self.lastbuildtarget is not None
 
     if isserver:
         def DoAbility(self):
@@ -313,7 +333,6 @@ class BasePoweredBuilding(object):
 
         if isserver:
             self.UpdatePoweredState()
-            # self.SetThink(self.PowerThink, gpGlobals.curtime+0.5, 'PowerThink')
         else:
             self.OnPoweredChanged()
 
@@ -323,10 +342,6 @@ class BasePoweredBuilding(object):
         self.poweredlisthandle.Disable()
 
     if isserver:
-        # def PowerThink(self):
-        #    HasEnoughResources...
-        #    self.SetNextThink(gpGlobals.curtime+0.5, 'PowerThink')
-
         def UpdatePoweredState(self):
             if self.health <= 0:
                 return
@@ -345,7 +360,17 @@ class BasePoweredBuilding(object):
             super().OnConstructionStateChanged()
 
             if self.constructionstate == self.BS_CONSTRUCTED:
-                self.OnPoweredChanged()
+                self.UpdatePoweredVisuals()
+
+    def UpdatePoweredVisuals(self):
+        if self.powered:
+            self.SetRenderMode(RenderMode_t.kRenderNormal)
+            self.SetRenderAlpha(255)
+            self.SetRenderColor(255, 255, 255)
+        else:
+            self.SetRenderMode(RenderMode_t.kRenderTransColor)
+            self.SetRenderAlpha(255)
+            self.SetRenderColor(76, 76, 76)
 
     def OnPoweredChanged(self):
         if self.oldpowered == self.powered:
@@ -353,16 +378,9 @@ class BasePoweredBuilding(object):
 
         self.oldpowered = self.powered
 
-        if self.powered:
-            self.SetRenderMode(RenderMode_t.kRenderNormal)
-            self.SetRenderAlpha(255)
-            self.SetRenderColor(255, 255, 255)
-            self.EmitSound("combine_power_on")
-        else:
-            self.SetRenderMode(RenderMode_t.kRenderTransColor)
-            self.SetRenderAlpha(255)
-            self.SetRenderColor(76, 76, 76)
-            self.EmitSound("combine_power_off")
+        self.UpdatePoweredVisuals()
+        if isserver:
+            self.EmitSound("combine_power_on" if self.powered else "combine_power_off")
 
     poweredlisthandle = UnitListObjectField(poweredlist)
     oldpowered = False
@@ -382,7 +400,7 @@ class PoweredBuildingInfo(WarsBuildingInfo):
     @staticmethod
     def IsPoweredAt(pos, ownernumber):
         # Check nearby a power generator
-        for gentype in ('build_comb_powergenerator', 'build_comb_powergenerator_big'):
+        for gentype in POWER_GENERATOR_TYPES:
             for p in unitlistpertype[ownernumber][gentype]:
                 if p.constructionstate != p.BS_CONSTRUCTED or p.IsMarkedForDeletion():
                     continue
