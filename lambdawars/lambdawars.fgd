@@ -789,47 +789,6 @@
 ]
 
 
-@NPCClass base(BaseUnit) studio("models/pg_props/pg_buildings/combine/pg_combine_jammer.mdl")   = build_comb_jammer :
-	"" 
-[
-	autoconstruct(choices): "Auto Construct" : 0 : "Automatically construct this building without the need of a worker." = 
-	[
-		0 : "False"
-		1 : "True"
-	]
-	buildangle(angle): "buildangle" : "0.000000 0.000000 0.000000" : ""
-	buildtarget(vector): "buildtarget" : "0.000000 -210.000000 32.000000" : "Build target offset for units relative to building"
-	constructed(choices) : "Construction State" : -1 : "Initial state of building" =
-	[
-		0 : "Pre-Construction"
-		1 : "Under Construction"
-		2 : "Constructed"
-	]
-	constructprogress(float): "Construct Progress" : "0.0" : "Construct progress, ranging from 0.0 to 1.0"
-	constructtime(float): "Construct Time" : "5.0" : "Time it takes to construct this building."
-	output OnConstructed(void) : "Triggered when this building is constructed"
-	output OnDestroyed(void) : "Triggered when this building is destroyed"
-	output OnUnitKilled(void) : ""
-	rallypoint(vector): "rallypoint" : "nan nan nan" : ""
-	rallypointname(string): "rallypointname" : "" : ""
-	spawnpointname(string): "spawnpointname" : "" : ""
-	Uncontrollable(choices): "Uncontrollable" : 0 : "" = 
-	[
-		0 : "False"
-		1 : "True"
-	]
-	unittype(choices) : "Unit Type" : "build_comb_jammer" : "Unit Type" =
-	[
-		"unit_unknown" : "unit_unknown"
-		"build_comb_jammer" : "build_comb_jammer"
-	]
-	input MakeControllable(void) : "Make the unit controllable again"
-	input MakeImmortal(void) : "Make the unit immortal"
-	input MakeMortal(void) : "Make the unit mortal"
-	input MakeUncontrollable(void) : "Make the unit uncontrollable"
-]
-
-
 @NPCClass base(BaseUnit) studio("models/wars_structures/combine/comb_mech.mdl")   = build_comb_mech_factory :
 	"" 
 [

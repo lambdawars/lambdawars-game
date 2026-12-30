@@ -339,40 +339,6 @@
                 "sound_select": "build_comb_hq",
                 "workactivity": "ACT_WORK"
             },
-            "build_comb_jammer": {
-                "__base__": "build_comb_jammer",
-                "abilities": {
-                    "0": "grenade_unlock",
-                    "8": "cancel"
-                },
-                "buildtime": "20.0",
-                "cls_name": "build_comb_jammer",
-                "constructionactivity": "ACT_CONSTRUCTION",
-                "costs": [
-                    [
-                        "requisition",
-                        40
-                    ],
-                    [
-                        "power",
-                        20
-                    ]
-                ],
-                "description": "#BuildCombJammer_Description",
-                "displayname": "#BuildCombJammer_Name",
-                "explodeactivity": "ACT_EXPLODE",
-                "explodemodel_lightingoffset": "0.000000 0.000000 250.000000",
-                "explodeparticleeffect": "building_explosion",
-                "health": "200",
-                "idleactivity": "ACT_IDLE",
-                "modelname": "models/pg_props/pg_buildings/combine/pg_combine_jammer.mdl",
-                "sound_death": "build_comb_armory_destroy",
-                "sound_select": "build_comb_armory",
-                "techrequirements": [
-                    "build_comb_garrison"
-                ],
-                "workactivity": "ACT_WORK"
-            },
             "build_comb_mech_factory": {
                 "__base__": "build_comb_mech_factory",
                 "abilities": {
@@ -5937,40 +5903,6 @@
                 "providespopulation": "25",
                 "sound_death": "build_comb_hq_destroy",
                 "sound_select": "build_comb_hq",
-                "workactivity": "ACT_WORK"
-            },
-            "build_comb_jammer": {
-                "__base__": "build_comb_jammer",
-                "abilities": {
-                    "0": "grenade_unlock",
-                    "8": "cancel"
-                },
-                "buildtime": "20.0",
-                "cls_name": "build_comb_jammer",
-                "constructionactivity": "ACT_CONSTRUCTION",
-                "costs": [
-                    [
-                        "requisition",
-                        40
-                    ],
-                    [
-                        "power",
-                        20
-                    ]
-                ],
-                "description": "#BuildCombJammer_Description",
-                "displayname": "#BuildCombJammer_Name",
-                "explodeactivity": "ACT_EXPLODE",
-                "explodemodel_lightingoffset": "0.000000 0.000000 250.000000",
-                "explodeparticleeffect": "building_explosion",
-                "health": "200",
-                "idleactivity": "ACT_IDLE",
-                "modelname": "models/pg_props/pg_buildings/combine/pg_combine_jammer.mdl",
-                "sound_death": "build_comb_armory_destroy",
-                "sound_select": "build_comb_armory",
-                "techrequirements": [
-                    "build_comb_garrison"
-                ],
                 "workactivity": "ACT_WORK"
             },
             "build_comb_mech_factory": {
