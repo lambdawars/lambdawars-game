@@ -34,6 +34,10 @@ if isserver:
                     abi.Completed()
                     order.Remove(dispatchevent=True)
                 return self.Continue()
+            if not self.chargingcannon and self.ability.IsRechargingForUnit(self.outer):
+                self.ability.Cancel(debugmsg='Ability is still recharging')
+                self.order.Remove(dispatchevent=False)
+                return self.Done('Ability is still recharging')
             # Only execute base if not charging
             return super().Update()
             
@@ -53,6 +57,11 @@ if isserver:
             if self.outer.curorder != self.order:
                 self.order.ability.Cancel()
                 return self.Done('Ignore facing event due changed order')
+
+            if self.ability.IsRechargingForUnit(outer):
+                self.ability.Cancel(debugmsg='Ability is still recharging')
+                self.order.Remove(dispatchevent=False)
+                return self.Done('Ability is still recharging')
 
             if not self.ability.TakeEnergy(outer):
                 self.ability.Cancel(cancelmsg='#Ability_NotEnoughEnergy')

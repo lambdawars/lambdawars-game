@@ -16,6 +16,10 @@ class AbilityAsAnimation(AbilityInstant):
     Units execute the animation and the ability completes when all
     units finish their animations.
     """
+    def Init(self):
+        self.startedunits = set()
+        super().Init()
+
     def DoAbility(self):
         """Execute the animation ability.
         
@@ -42,6 +46,7 @@ class AbilityAsAnimation(AbilityInstant):
         if not self.TakeEnergy(unit):
             return False
         self.DoAnimation(unit)
+        self.startedunits.add(unit.GetHandle())
         return True
 
     def DoAnimation(self, unit):
@@ -56,7 +61,10 @@ class AbilityAsAnimation(AbilityInstant):
         Args:
             unit: Unit that finished its order.
         """
-        self.SetRecharge(unit)
+        h = unit.GetHandle()
+        if h in self.startedunits:
+            self.startedunits.discard(h)
+            self.SetRecharge(unit)
 
         super().OnUnitOrderEnded(unit)
 

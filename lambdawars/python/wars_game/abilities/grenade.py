@@ -33,9 +33,13 @@ if isserver:
             # Facing?
             if not outer.FInAimCone(target, self.facingminimum):
                 return self.SuspendFor(self.behavior.ActionFaceTarget, 'Not facing target', target, self.facingminimum)
-            if not abi.CanDoAbility(abi.player, self.outer):
-                abi.Cancel()
-                return self.Done('Can no longer do ability')
+            requirements = abi.GetRequirements(abi.player, outer)
+            if abi.resourcestaken:
+                requirements.discard('resources')
+            if requirements:
+                abi.Cancel(debugmsg='Can no longer do ability')
+                self.order.Remove(dispatchevent=False)
+                return self.ChangeToIdle('Can no longer do ability')
             outer.grenadeability = abi
             self.throwedgrenade = True
             self.changetoidleonlostorder = False
@@ -86,6 +90,13 @@ if isserver:
                     # Facing?
             if not outer.FInAimCone(target, self.facingminimum):
                 return self.SuspendFor(self.behavior.ActionFaceTarget, 'Not facing target', target, self.facingminimum)
+            requirements = abi.GetRequirements(abi.player, outer)
+            if abi.resourcestaken:
+                requirements.discard('resources')
+            if requirements:
+                abi.Cancel(debugmsg='Can no longer do ability')
+                self.order.Remove(dispatchevent=False)
+                return self.ChangeToIdle('Can no longer do ability')
 
             outer.grenadeability = abi
             self.throwedgrenade = True
