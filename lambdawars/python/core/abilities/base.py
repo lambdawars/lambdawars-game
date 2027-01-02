@@ -78,6 +78,7 @@ class AbilityBase(AbilityInfo):
         self.ischeat = ischeat
         self.units = []  # List of units actively executing this ability
         self.removedunits = []  # List of weak refs to units who were executing the ability, but were removed afterwards
+        self.rechargedunits = set()  # Set of unit handles for which this ability instance already set recharge
         self.unittype = unittype
         self.ownernumber = self.player.GetOwnerNumber()
         self.timestamp = gpGlobals.curtime
@@ -402,11 +403,25 @@ class AbilityBase(AbilityInfo):
             for unit in units:
                 for uid in abi_uids:
                     unit.abilitynexttime[uid] = gpGlobals.curtime + self.rechargetime + t
+                if self.rechargedunits is not None:
+                    self.rechargedunits.add(unit.GetHandle())
                     
                 if not hasattr(unit, '_recharge_all'):
                     unit._recharge_all = set()
 
                 unit._recharge_all.add(self.uid)
+
+    def IsRechargingForUnit(self, unit):
+        """ Returns True if this ability is currently recharging on the given unit
+            and the recharge was not already set by this ability instance itself.
+        """
+        if not self.rechargetime or self.uid not in unit.abilitynexttime:
+            return False
+        if unit.abilitynexttime[self.uid] <= gpGlobals.curtime:
+            return False
+        if self.rechargedunits and unit.GetHandle() in self.rechargedunits:
+            return False
+        return True
     
     @serveronly_assert
     def AddRechargeToAll(cls, ability_names, time=0, owner_number=None):
@@ -849,6 +864,7 @@ class AbilityBase(AbilityInfo):
     
     unit = None
     resourcestaken = None
+    rechargedunits = None
     
     #: Allow direct recasting of the ability when holding down the hotkey
     allowcontinueability = True

@@ -31,6 +31,10 @@ if isserver:
             """
             outer = self.outer
             abi = self.order.ability
+            if abi.IsRechargingForUnit(outer):
+                self.order.Remove(dispatchevent=False)
+                return self.ChangeToIdle('Ability is still recharging')
+
             throwrange = abi.throwrange
             
             target = abi.throwtarget if abi.throwtarget else abi.throwtargetpos

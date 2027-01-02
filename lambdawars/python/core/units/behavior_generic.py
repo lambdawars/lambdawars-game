@@ -122,6 +122,11 @@ class BehaviorGeneric(BaseBehavior):
                 o.Remove()
             elif o.type == o.ORDER_ABILITY:
                 ability = o.ability
+                if ability and ability.IsRechargingForUnit(self.outer):
+                    if not ability.units or (len(ability.units) == 1 and self.outer in ability.units):
+                        ability.Cancel(debugmsg='Ability is still recharging')
+                    o.Remove(dispatchevent=False)
+                    return None
                 action = getattr(ability, '%s_action' % self.behavior.name, None)
                 if action:
                     return self.ChangeTo(action, 'Ability order received', o)
@@ -130,8 +135,13 @@ class BehaviorGeneric(BaseBehavior):
 
         def CheckOrders(self):
             """ Checks if we need to do an order. """
-            if self.outer.orders:
-                return self.DoOrder(self.outer.curorder)
+            while self.valid and self.outer.orders:
+                curorder = self.outer.curorder
+                trans = self.DoOrder(curorder)
+                if trans:
+                    return trans
+                if self.outer.orders and self.outer.curorder == curorder:
+                    break
 
         def CheckEnemy(self, enemy):
             """ Checks if we have an enemy. If that is the case suspend for the attack action. """
@@ -152,7 +162,10 @@ class BehaviorGeneric(BaseBehavior):
 
         def OnNewOrder(self, order):
             """ Listens to the OnNewOrder event."""
-            return self.DoOrder(order)
+            trans = self.DoOrder(order)
+            if trans:
+                return trans
+            return self.CheckOrders()
 
         def OnNewEnemy(self, enemy):
             """ Listens to the OnNewEnemy event."""
